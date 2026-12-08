@@ -10,7 +10,7 @@ function renderAt(path: string) {
 beforeEach(() => {
   // The organizations screens ask the API; an empty page is enough for these tests.
   stubApi((request) => {
-    const record = /^\/api\/(organizations|contacts)\/4$/.exec(request.url.pathname)
+    const record = /^\/api\/(organizations|contacts|deals)\/4$/.exec(request.url.pathname)
     if (record)
       return {
         id: 4,
@@ -46,7 +46,6 @@ describe('app shell', () => {
     ['/', 'Dashboard'],
     ['/pipeline', 'Pipeline'],
     ['/deals', 'Deals'],
-    ['/deals/4', 'Deal'],
     ['/contacts', 'Contacts'],
     ['/organizations', 'Organizations'],
   ])('[SH4] %s shows the %s page', (path, title) => {
@@ -57,6 +56,7 @@ describe('app shell', () => {
   it.each([
     ['/organizations/4', 'Record organizations'],
     ['/contacts/4', 'Record contacts'],
+    ['/deals/4', 'Record deals'],
   ])('[SH4] %s opens the record page', async (path, name) => {
     renderAt(path)
     expect(await screen.findByRole('heading', { level: 1, name })).toBeInTheDocument()

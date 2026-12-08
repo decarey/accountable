@@ -146,6 +146,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/deals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Deals */
+        get: operations["list_deals"];
+        put?: never;
+        /** Create Deal */
+        post: operations["create_deal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Deal */
+        get: operations["get_deal"];
+        put?: never;
+        post?: never;
+        /** Archive Deal */
+        delete: operations["archive_deal"];
+        options?: never;
+        head?: never;
+        /** Update Deal */
+        patch: operations["update_deal"];
+        trace?: never;
+    };
+    "/api/deals/{deal_id}/archive-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview Archive Deal */
+        get: operations["preview_archive_deal"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -216,6 +270,13 @@ export interface components {
             /** Updated At */
             updated_at: string;
         };
+        /** ContactRef */
+        ContactRef: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+        };
         /**
          * ContactUpdate
          * @description Every field optional: only what is sent changes.
@@ -233,6 +294,80 @@ export interface components {
             status?: string | null;
             /** Organization Id */
             organization_id?: number | null;
+        };
+        /**
+         * DealCreate
+         * @description Only the shape is checked here. The rules and messages live in the service (F-DEAL1 to 7).
+         */
+        DealCreate: {
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /** Organization Id */
+            organization_id?: number | null;
+            /** Contact Id */
+            contact_id?: number | null;
+            /** Stage */
+            stage?: string | null;
+            /** Value Cents */
+            value_cents?: number | null;
+            /** Probability */
+            probability?: number | null;
+            /** Close Date */
+            close_date?: string | null;
+        };
+        /** DealRead */
+        DealRead: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Organization Id */
+            organization_id: number;
+            organization: components["schemas"]["OrganizationRef"] | null;
+            /** Contact Id */
+            contact_id: number | null;
+            contact: components["schemas"]["ContactRef"] | null;
+            /** Stage */
+            stage: string;
+            /** Value Cents */
+            value_cents: number;
+            /** Probability */
+            probability: number;
+            /** Expected Revenue Cents */
+            expected_revenue_cents: number;
+            /** Close Date */
+            close_date: string | null;
+            /** Is Late */
+            is_late: boolean;
+            /** Position */
+            position: number;
+            /** Created At */
+            created_at: string;
+            /** Updated At */
+            updated_at: string;
+        };
+        /**
+         * DealUpdate
+         * @description Every field optional: only what is sent changes.
+         */
+        DealUpdate: {
+            /** Name */
+            name?: string | null;
+            /** Organization Id */
+            organization_id?: number | null;
+            /** Contact Id */
+            contact_id?: number | null;
+            /** Stage */
+            stage?: string | null;
+            /** Value Cents */
+            value_cents?: number | null;
+            /** Probability */
+            probability?: number | null;
+            /** Close Date */
+            close_date?: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -302,6 +437,17 @@ export interface components {
         Page_ContactRead_: {
             /** Items */
             items: components["schemas"]["ContactRead"][];
+            /** Total */
+            total: number;
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+        };
+        /** Page[DealRead] */
+        Page_DealRead_: {
+            /** Items */
+            items: components["schemas"]["DealRead"][];
             /** Total */
             total: number;
             /** Page */
@@ -753,6 +899,206 @@ export interface operations {
             header?: never;
             path: {
                 contact_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchiveCounts"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_deals: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                sort?: string | null;
+                order?: string | null;
+                stage?: string | null;
+                late?: boolean | null;
+                organization_id?: number | null;
+                contact_id?: number | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DealRead_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_deal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_deal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_deal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchiveCounts"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_deal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_archive_deal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: number;
             };
             cookie?: never;
         };

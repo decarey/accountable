@@ -32,6 +32,28 @@ export const refreshes = {
     'dashboard',
     'search',
   ],
+  // A deal shows in the organization's and contact's counts, on the board and the dashboard, and a
+  // stage change adds a timeline line, so everything that lists any of those refreshes.
+  'deal.saved': [
+    'deals',
+    'organizations',
+    'contacts',
+    'activities',
+    'pipeline',
+    'dashboard',
+    'search',
+  ],
+  // Archiving a deal also hides its activities and their follow-ups (R3).
+  'deal.archived': [
+    'deals',
+    'organizations',
+    'contacts',
+    'activities',
+    'followUps',
+    'pipeline',
+    'dashboard',
+    'search',
+  ],
 } as const satisfies Record<string, readonly QueryRoot[]>
 
 export type Action = keyof typeof refreshes

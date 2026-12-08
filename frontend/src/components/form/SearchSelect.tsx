@@ -12,7 +12,7 @@ export type SearchSelectProps = {
   error?: string
   /** The chosen option's id, or null for none. */
   value: number | null
-  /** What to show for the chosen option when it is not in `options` (it was set earlier). */
+  /** What to show for the chosen option. The form keeps it, as it keeps the id. */
   selectedLabel?: string
   /** What the person has typed, to search the options on the server. */
   onSearch: (text: string) => void
@@ -25,6 +25,8 @@ export type SearchSelectProps = {
   /** Names the field when nothing is chosen, for screen readers. */
   onBlur?: () => void
   disabled?: boolean
+  /** Adds an "Add new ..." row at the end of the list, which calls this (F-DEAL2). */
+  onCreate?: { label: string; run: () => void }
 }
 
 /**
@@ -46,15 +48,15 @@ export function SearchSelect({
   emptyText,
   onBlur,
   disabled = false,
+  onCreate,
 }: SearchSelectProps) {
   const listId = useId()
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const [active, setActive] = useState(0)
-  const [chosenLabel, setChosenLabel] = useState<string | null>(null)
   const wrapper = useRef<HTMLDivElement>(null)
 
-  const shownLabel = value === null ? '' : (chosenLabel ?? selectedLabel ?? '')
+  const shownLabel = value === null ? '' : (selectedLabel ?? '')
   const typing = open || text !== ''
 
   // Close when focus leaves the whole control.
@@ -72,7 +74,6 @@ export function SearchSelect({
   }, [open, onSearch])
 
   function choose(option: SelectOption) {
-    setChosenLabel(option.label)
     onChange(option.id, option)
     setOpen(false)
     setText('')
@@ -80,7 +81,6 @@ export function SearchSelect({
   }
 
   function clear() {
-    setChosenLabel(null)
     onChange(null)
     setText('')
     onSearch('')
@@ -188,6 +188,22 @@ export function SearchSelect({
                   </li>
                 ))
               )}
+              {onCreate ? (
+                <li
+                  role="option"
+                  aria-selected={false}
+                  onPointerDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    setOpen(false)
+                    setText('')
+                    onSearch('')
+                    onCreate.run()
+                  }}
+                  className="cursor-pointer rounded-md px-3 py-2 text-[0.93rem] font-semibold text-cerulean-deep hover:bg-page"
+                >
+                  {onCreate.label}
+                </li>
+              ) : null}
             </ul>
           ) : null}
         </div>

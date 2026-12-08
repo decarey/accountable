@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ApiError } from '../../api/errors'
 import { Button } from '../../components/Button'
@@ -8,13 +8,18 @@ import { EditIcon, ExternalLinkIcon, TrashIcon } from '../../components/icons'
 import { Panel } from '../../components/Panel'
 import { Skeleton } from '../../components/Skeleton'
 import { routes } from '../../lib/routes'
-import { ContactsPanel } from '../contacts'
 import { type Organization, useOrganization } from './api'
 import { ArchiveOrganizationDialog } from './ArchiveOrganizationDialog'
 import { OrganizationFormDialog } from './OrganizationFormDialog'
 
 /** O1: header, notes, and panels for contacts, deals and the timeline (filled in by later phases). */
-export function OrganizationPage() {
+export type OrganizationPanels = (organization: { id: number; name: string }) => ReactNode
+
+/**
+ * `renderPanels` gives the contacts, deals and timeline panels. The route table supplies them, so
+ * no feature imports another to build a page (AGENTS.md).
+ */
+export function OrganizationPage({ renderPanels }: { renderPanels?: OrganizationPanels }) {
   const id = Number(useParams().id)
   const navigate = useNavigate()
   const query = useOrganization(id)
@@ -97,13 +102,7 @@ export function OrganizationPage() {
             <p className="text-midnight-soft">No notes yet.</p>
           )}
         </Panel>
-        <ContactsPanel organization={{ id: organization.id, name: organization.name }} />
-        <Panel aria-labelledby="deals-heading">
-          <h2 id="deals-heading" className="mb-2 text-[1.05rem] font-semibold">
-            Deals
-          </h2>
-          <p className="text-midnight-soft">No deals yet.</p>
-        </Panel>
+        {renderPanels?.({ id: organization.id, name: organization.name })}
         <Panel aria-labelledby="timeline-heading" className="lg:col-span-2">
           <h2 id="timeline-heading" className="mb-2 text-[1.05rem] font-semibold">
             Activity

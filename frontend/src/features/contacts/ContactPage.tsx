@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ApiError } from '../../api/errors'
 import { Button } from '../../components/Button'
@@ -13,8 +13,14 @@ import { ArchiveContactDialog } from './ArchiveContactDialog'
 import { ContactFormDialog } from './ContactFormDialog'
 import { StatusChip } from './StatusChip'
 
-/** C1: header, and panels for deals and the timeline (filled in by phases 5 and 6). */
-export function ContactPage() {
+export type ContactPanels = (contact: {
+  id: number
+  name: string
+  organization: { id: number; name: string } | null
+}) => ReactNode
+
+/** C1: header, the deals panel (given by the route table) and the timeline. */
+export function ContactPage({ renderPanels }: { renderPanels?: ContactPanels }) {
   const id = Number(useParams().id)
   const navigate = useNavigate()
   const query = useContact(id)
@@ -98,12 +104,7 @@ export function ContactPage() {
       </header>
 
       <div className="grid gap-4">
-        <Panel aria-labelledby="deals-heading">
-          <h2 id="deals-heading" className="mb-2 text-[1.05rem] font-semibold">
-            Deals
-          </h2>
-          <p className="text-midnight-soft">No deals yet.</p>
-        </Panel>
+        {renderPanels?.({ id: contact.id, name: contact.name, organization: contact.organization })}
         <Panel aria-labelledby="timeline-heading">
           <h2 id="timeline-heading" className="mb-2 text-[1.05rem] font-semibold">
             Timeline

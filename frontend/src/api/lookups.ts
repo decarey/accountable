@@ -23,3 +23,22 @@ export function useOrganizationLookup(text: string) {
     placeholderData: keepPreviousData,
   })
 }
+
+export type ContactOption = components['schemas']['ContactRead']
+
+/**
+ * The contacts of one organization matching what was typed (F-DEAL3). Without an organization
+ * there is nothing to offer, so nothing is fetched.
+ */
+export function useContactLookup(text: string, organizationId: number | null) {
+  return useQuery({
+    queryKey: [...queryRoots.contacts, 'lookup', organizationId, text],
+    queryFn: ({ signal }) =>
+      apiFetch<Page<ContactOption>>('/contacts', {
+        query: { q: text, organization_id: organizationId, page_size: 20 },
+        signal,
+      }),
+    enabled: organizationId !== null,
+    placeholderData: keepPreviousData,
+  })
+}

@@ -56,6 +56,7 @@ function ContactForm({
   const [duplicate, setDuplicate] = useState<{ existingId: number; message: string } | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [orgText, setOrgText] = useState('')
+  const [orgLabel, setOrgLabel] = useState(editing?.organization?.name ?? presetOrganization?.name)
   const organizations = useOrganizationLookup(orgText)
 
   const form = useForm<ContactFormValues>({
@@ -109,8 +110,6 @@ function ContactForm({
   ) : (
     formState.errors.email?.message
   )
-
-  const currentOrganizationName = editing?.organization?.name ?? presetOrganization?.name
 
   return (
     <Dialog
@@ -188,7 +187,7 @@ function ContactForm({
             <SearchSelect
               label="Organization"
               value={field.value}
-              selectedLabel={currentOrganizationName}
+              selectedLabel={orgLabel}
               onSearch={setOrgText}
               options={(organizations.data?.items ?? []).map((org) => ({
                 id: org.id,
@@ -198,7 +197,10 @@ function ContactForm({
               loading={organizations.isFetching}
               emptyText="No organizations match."
               placeholder="Search organizations"
-              onChange={(id) => field.onChange(id)}
+              onChange={(id, option) => {
+                field.onChange(id)
+                setOrgLabel(option?.label)
+              }}
               onBlur={field.onBlur}
               error={fieldState.error?.message}
             />

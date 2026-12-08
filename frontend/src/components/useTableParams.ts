@@ -10,9 +10,12 @@ export type TableParams = {
   page: number
   /** The status or stage chosen above the table. Empty means all. */
   filter: string
+  /** A yes/no filter in the URL, such as `?late=true` on the deals list. */
+  flag: boolean
   setQuery: (q: string) => void
   setPage: (page: number) => void
   setFilter: (value: string) => void
+  setFlag: (value: boolean) => void
   /** T2: ascending, then descending, then back to the default. */
   cycleSort: (column: string) => void
   clearSearch: () => void
@@ -27,6 +30,7 @@ type TableState = {
   order: string | null
   page: number
   filter: string
+  flag: boolean
 }
 
 type Changes = Partial<Record<keyof TableState, string | number | null>>
@@ -57,16 +61,22 @@ function build(
     order,
     page: state.page,
     filter: state.filter,
+    flag: state.flag,
     setQuery: (value) => apply({ q: value.trim() === '' ? null : value, page: null }, true),
     setPage: (value) => apply({ page: value <= 1 ? null : value }),
     setFilter: (value) => apply({ filter: value === '' ? null : value, page: null }),
+    setFlag: (value) => apply({ flag: value ? 'true' : null, page: null }),
     clearSearch: () => apply({ q: null, page: null }),
     cycleSort: (column) => apply(sortChange(state, defaults, column)),
   }
 }
 
 /** T1 to T3: search, sort, page and filter live in the URL, so a refresh or a shared link keeps them. */
-export function useTableParams(defaults: TableDefaults, filterName = 'status'): TableParams {
+export function useTableParams(
+  defaults: TableDefaults,
+  filterName = 'status',
+  flagName = 'late',
+): TableParams {
   const [search, setSearch] = useSearchParams()
   const rawPage = Number(search.get('page') ?? '1')
   const q = search.get('q') ?? ''
@@ -74,6 +84,7 @@ export function useTableParams(defaults: TableDefaults, filterName = 'status'): 
   const order = search.get('order')
   const page = Number.isInteger(rawPage) && rawPage >= 1 ? rawPage : 1
   const filter = search.get(filterName) ?? ''
+  const flag = search.get(flagName) === 'true'
 
   const apply = useCallback(
     (changes: Changes, replace = false) => {
@@ -81,7 +92,7 @@ export function useTableParams(defaults: TableDefaults, filterName = 'status'): 
         (current) => {
           const next = new URLSearchParams(current)
           for (const [key, value] of Object.entries(changes)) {
-            const name = key === 'filter' ? filterName : key
+            const name = key === 'filter' ? filterName : key === 'flag' ? flagName : key
             if (value === null || value === undefined || value === '') next.delete(name)
             else next.set(name, String(value))
           }
@@ -90,14 +101,18 @@ export function useTableParams(defaults: TableDefaults, filterName = 'status'): 
         { replace },
       )
     },
-    [setSearch, filterName],
+    [setSearch, filterName, flagName],
   )
 
   const { sort: defaultSort, order: defaultOrder } = defaults
   return useMemo(
     () =>
-      build({ q, sort, order, page, filter }, { sort: defaultSort, order: defaultOrder }, apply),
-    [q, sort, order, page, filter, defaultSort, defaultOrder, apply],
+      build(
+        { q, sort, order, page, filter, flag },
+        { sort: defaultSort, order: defaultOrder },
+        apply,
+      ),
+    [q, sort, order, page, filter, flag, defaultSort, defaultOrder, apply],
   )
 }
 
@@ -112,6 +127,7 @@ export function useLocalTableParams(defaults: TableDefaults): TableParams {
     order: null,
     page: 1,
     filter: '',
+    flag: false,
   })
   const apply = useCallback((changes: Changes) => {
     setState((current) => {
@@ -120,6 +136,7 @@ export function useLocalTableParams(defaults: TableDefaults): TableParams {
         const empty = value === null || value === undefined || value === ''
         if (key === 'page') next.page = empty ? 1 : Number(value)
         else if (key === 'sort' || key === 'order') next[key] = empty ? null : String(value)
+        else if (key === 'flag') next.flag = value === 'true'
         else next[key as 'q' | 'filter'] = empty ? '' : String(value)
       }
       return next

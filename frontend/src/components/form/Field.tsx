@@ -11,6 +11,8 @@ type FieldShellProps = {
   label: string
   required?: boolean
   hint?: string
+  /** Shows the hint as a soft warning that does not block saving (F-DEAL7). */
+  hintTone?: 'warning'
   /** A message, or an element when it holds a link (a duplicate). */
   error?: ReactNode
   /** Right-aligned text beside the label, such as a character count. */
@@ -19,7 +21,15 @@ type FieldShellProps = {
 }
 
 /** F-GEN1: the label above, the message beside (below) the field, and the field marked invalid. */
-export function Field({ label, required, hint, error, aside, children }: FieldShellProps) {
+export function Field({
+  label,
+  required,
+  hint,
+  hintTone,
+  error,
+  aside,
+  children,
+}: FieldShellProps) {
   const id = useId()
   const messageId = `${id}-message`
   const hasMessage = Boolean(error) || Boolean(hint)
@@ -44,7 +54,14 @@ export function Field({ label, required, hint, error, aside, children }: FieldSh
         <p
           id={messageId}
           role={error ? 'alert' : undefined}
-          className={clsx('text-[0.85rem]', error ? 'text-raspberry-deep' : 'text-midnight-soft')}
+          className={clsx(
+            'text-[0.85rem]',
+            error
+              ? 'text-raspberry-deep'
+              : hintTone === 'warning'
+                ? 'text-marigold-ink'
+                : 'text-midnight-soft',
+          )}
         >
           {error || hint}
         </p>
@@ -61,16 +78,24 @@ type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string
   required?: boolean
   hint?: string
+  hintTone?: 'warning'
   error?: ReactNode
   aside?: ReactNode
 }
 
 export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField(
-  { label, required, hint, error, aside, className, ...input },
+  { label, required, hint, hintTone, error, aside, className, ...input },
   ref,
 ) {
   return (
-    <Field label={label} required={required} hint={hint} error={error} aside={aside}>
+    <Field
+      label={label}
+      required={required}
+      hint={hint}
+      hintTone={hintTone}
+      error={error}
+      aside={aside}
+    >
       {({ id, describedBy, invalid }) => (
         <input
           ref={ref}

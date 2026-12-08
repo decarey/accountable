@@ -1,6 +1,6 @@
 # Status
 
-**Phases 0 to 4 of 10 are done.** Organizations and contacts work end to end: list, search, sort, paging, add, edit, archive and a detail page, on top of the shell and the sample data. The organization page lists its contacts. Deals, Pipeline and Dashboard are still placeholders. The build follows `docs/PLAN.md` section 2 in order, with `docs/spec.md` frozen as committed in `ec69874`. Calls where the spec is silent are in `docs/DECISIONS.md`.
+**Phases 0 to 5 of 10 are done.** Organizations, contacts and deals work end to end: list, search, sort, paging, add, edit, archive and a detail page, on top of the shell and the sample data. Record pages list their contacts and deals, and a deal's stage can be changed in one click. The timeline, follow-ups, Pipeline and Dashboard are still placeholders. The build follows `docs/PLAN.md` section 2 in order, with `docs/spec.md` frozen as committed in `ec69874`. Calls where the spec is silent are in `docs/DECISIONS.md`.
 
 ## How to run it
 
@@ -52,6 +52,12 @@ The database is `data/accountable.db` (set `DATABASE_URL` to use another). A new
   - Tests added: 37 pytest, 19 Vitest, 14 Playwright, covering every ID above. `[T10]` stage chips arrive with deals in phase 5.
   - Seen in Chrome at 1440 by 900: the contacts list (all columns fit, long organization names wrap, emails are cut with the full address on hover), the contact page and the organization page with its contacts panel. Screenshots go to `test-results/screens/`.
   - Extra reading: `AMB-49` (an `organization_id` filter on the contacts list).
+- Phase 5: deals and the stage rule. Spec IDs delivered: `R4`, `R5`, `R6`, `TC3`, `T9`, `T10` (stage chips), `F-DEAL1` to `F-DEAL7`, `DP1`, `A19`; `A2` to `A7`, `F-GEN2`, `O1` and `C1` extended to deals.
+  - Backend: `/api/deals` with search, the stage and late filters, sorting on every column, and `change_stage()` in `services/deals.py` as the only place a stage is written (probability, position, history row, timeline entry). Expected revenue and `is_late` are worked out by the API. A deal's contact must belong to its organization.
+  - Frontend: `features/deals/` (list with stage filter and a "Late only" chip for `?late=true`, form dialog with probability prefill, an organization "Add new" row and a contact limited to the chosen organization, archive dialog, stage stepper and Won and Lost buttons on the deal page, `DealsPanel` for organization and contact pages).
+  - Tests added: 57 pytest, 28 Vitest, 16 Playwright covering every ID above.
+  - Seen in Chrome at 1440 by 900: the deals list, the deal page with its stepper and Late marker, and the deals panel on an organization page. Screenshots go to `test-results/screens/`.
+  - Extra readings: `AMB-50` to `AMB-52`.
 
 ## Seen in a real browser (phase 1)
 
@@ -74,4 +80,4 @@ Ideas outside the spec go in `docs/DECISIONS.md` under "Spec gaps and suggested 
 
 ## Next
 
-Phase 5: deals and the stage rule. The deals list with the stage filter, late marker and expected revenue, the deal form with probability prefill, `change_stage()` and stage history, the deal page, and the deal panels on the organization and contact pages.
+Phase 6: activities, the timeline on the three record pages, and follow-ups.

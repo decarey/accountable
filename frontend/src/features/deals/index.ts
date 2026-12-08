@@ -1,2 +1,6 @@
 export { DealsScreen } from './DealsScreen'
 export { DealPage } from './DealPage'
+export { DealsPanel } from './DealsPanel'
+export { DealFormDialog } from './DealFormDialog'
+export { StageChip, LateMarker } from './StageChip'
+export { STAGES, stageTone, type Stage } from './stage'

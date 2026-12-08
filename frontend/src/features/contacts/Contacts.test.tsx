@@ -331,7 +331,8 @@ describe('contact form', () => {
 describe('contact page', () => {
   it('[C1] shows name, status chip, job title, email and phone as links, the organization link, and the panels', async () => {
     serve(() => JO)
-    renderWithProviders(<ContactPage />, '/contacts/1')
+    const renderPanels = vi.fn(() => <h2>Deals panel from the route table</h2>)
+    renderWithProviders(<ContactPage renderPanels={renderPanels} />, '/contacts/1')
     expect(await screen.findByText('Jo Bloggs')).toBeInTheDocument()
     expect(screen.getByText('Qualified').className).toContain('bg-marigold')
     expect(screen.getByText('Buyer')).toBeInTheDocument()
@@ -349,7 +350,13 @@ describe('contact page', () => {
     )
     expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 2, name: 'Deals' })).toBeInTheDocument()
+    // The route table supplies the deals panel, given the contact and its organization.
+    expect(await screen.findByText('Deals panel from the route table')).toBeInTheDocument()
+    expect(renderPanels).toHaveBeenCalledWith({
+      id: 1,
+      name: 'Jo Bloggs',
+      organization: { id: 5, name: 'Acme Ltd' },
+    })
     expect(screen.getByRole('heading', { level: 2, name: 'Timeline' })).toBeInTheDocument()
   })
 })

@@ -21,7 +21,7 @@ DEFAULT_PAGE_SIZE = 25  # DEC5
 class ListParams:
     q: str = ""
     sort: str | None = None
-    order: str = "asc"
+    order: str | None = None  # None means the default column's own direction
     page: int = 1
     page_size: int = DEFAULT_PAGE_SIZE
 
@@ -47,7 +47,7 @@ def make_params(
         fields["page_size"] = f"Page size must be between 1 and {MAX_PAGE_SIZE}."
     if fields:
         raise Invalid(fields)
-    return ListParams((q or "").strip(), sort or None, order or "asc", page, page_size)
+    return ListParams((q or "").strip(), sort or None, order or None, page, page_size)
 
 
 def _escape_like(text: str) -> str:
@@ -70,7 +70,10 @@ def sort_clauses(
 ) -> list[ColumnElement[Any]]:
     """ORDER BY for the chosen column, or the default (T2). Empty values go last in both
     directions, and ties break on the id so paging is stable (AMB-9)."""
-    key, direction = (params.sort, params.order) if params.sort else default
+    if params.sort:
+        key, direction = params.sort, params.order or "asc"
+    else:
+        key, direction = default[0], params.order or default[1]
     if key not in sortable:
         raise Invalid({"sort": f"You can sort by: {', '.join(sortable)}."})
     column = sortable[key]

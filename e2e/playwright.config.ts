@@ -25,7 +25,8 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: `uv run uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port ${API_PORT}`,
+      // Reset the test database first, then start the backend on it.
+      command: `node e2e/reset-test-db.mjs && uv run uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port ${API_PORT}`,
       cwd: root,
       url: `http://127.0.0.1:${API_PORT}/api/health`,
       env: { DATABASE_URL: testDatabase },

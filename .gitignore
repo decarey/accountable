@@ -50,6 +50,8 @@ coverage/
 *.db-journal
 *.db-wal
 *.db-shm
+# Backups the reset command saves beside the database
+*.backup-*
 
 # Supabase CLI local state
 supabase/.temp/

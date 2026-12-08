@@ -27,6 +27,11 @@ package = false
 pythonpath = ["backend"]
 testpaths = ["backend/tests"]
 markers = ["spec(*ids): the spec IDs this test proves, for scripts/check-trace.mjs"]
+filterwarnings = [
+  # Expected: SQLAlchemy cannot reflect the two expression-based unique indexes (see test_schema).
+  "ignore:Skipped unsupported reflection of expression-based index",
+  "ignore:autogenerate skipping metadata-specified expression-based index",
+]
 
 [tool.ruff]
 line-length = 100

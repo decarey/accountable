@@ -14,7 +14,7 @@ Update `docs/STATUS.md` when you finish a piece of work
 
 ## How the code is laid out
 
-This is the target layout from `docs/PLAN.md` section 1.0. Phase 1 is built; correct this section as soon as the real code differs from it. So far the differences are: `backend/app/routers/health.py` exists, `scripts/` also holds `run-steps.mjs` and `trace-manual.json`, `frontend/src/theme/theme.css` holds the brand tokens (Tailwind 4 has no config file), `frontend/src/test/setup.ts` is the Vitest setup, and `e2e/playwright.config.ts` and `e2e/fixtures.ts` are in place. The sections below the layout are unchanged.
+This is the target layout from `docs/PLAN.md` section 1.0. Phase 1 is built; correct this section as soon as the real code differs from it. So far the differences are: `backend/app/routers/` holds `health.py` and `deps.py` (the `Db` and `Ctx` aliases), `backend/app/db/` also has `bootstrap.py` (migrate, first-start seeding, default user), `backend/alembic.ini` and `backend/migrations/` are in place, `e2e/reset-test-db.mjs` gives the Playwright run its own database, `scripts/` also holds `run-steps.mjs` and `trace-manual.json`, `frontend/src/theme/theme.css` holds the brand tokens (Tailwind 4 has no config file), `frontend/src/test/setup.ts` is the Vitest setup, and `e2e/playwright.config.ts` and `e2e/fixtures.ts` are in place. The sections below the layout are unchanged.
 
 ```
 backend/app/

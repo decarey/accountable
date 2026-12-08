@@ -1,11 +1,77 @@
-"""App and router wiring. The only place domain errors become HTTP responses."""
+"""App and router wiring. The only place domain errors become HTTP responses (A17)."""
 
-from fastapi import APIRouter, FastAPI
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import Any
 
+from fastapi import APIRouter, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from app.db.bootstrap import ensure_database
+from app.errors import Duplicate, Invalid, NotFound
 from app.routers import health
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Migrate on every start, and load the sample data into a brand-new database (AMB-33)."""
+    ensure_database()
+    yield
+
 
 api = APIRouter(prefix="/api")
 api.include_router(health.router)
 
-app = FastAPI(title="Accountable", docs_url="/api/docs", openapi_url="/api/openapi.json")
+app = FastAPI(
+    title="Accountable",
+    docs_url="/api/docs",
+    openapi_url="/api/openapi.json",
+    lifespan=lifespan,
+)
 app.include_router(api)
+
+
+def error_response(
+    status: int, code: str, message: str, fields: dict[str, str] | None = None, **extra: Any
+) -> JSONResponse:
+    """The one error shape: { "error": { "code", "message", "fields", ... } } (A17)."""
+    body = {"code": code, "message": message, "fields": fields or {}, **extra}
+    return JSONResponse(status_code=status, content={"error": body})
+
+
+def register_error_handlers(target: FastAPI) -> None:
+    """Turn domain errors, and FastAPI's own, into the one error shape (A17)."""
+
+    @target.exception_handler(NotFound)
+    async def handle_not_found(_request: Request, error: NotFound) -> JSONResponse:
+        return error_response(404, "not_found", str(error))
+
+    @target.exception_handler(Duplicate)
+    async def handle_duplicate(_request: Request, error: Duplicate) -> JSONResponse:
+        return error_response(409, "duplicate", str(error), existing_id=error.existing_id)
+
+    @target.exception_handler(Invalid)
+    async def handle_invalid(_request: Request, error: Invalid) -> JSONResponse:
+        return error_response(422, "validation_error", str(error), error.fields)
+
+    @target.exception_handler(RequestValidationError)
+    async def handle_request_validation(
+        _request: Request, error: RequestValidationError
+    ) -> JSONResponse:
+        """A request FastAPI itself rejects gets the same shape, with a message per field."""
+        fields: dict[str, str] = {}
+        for item in error.errors():
+            location = [str(part) for part in item["loc"] if part not in ("body", "query", "path")]
+            fields.setdefault(".".join(location) or "request", str(item["msg"]))
+        return error_response(422, "validation_error", "Please fix the marked fields.", fields)
+
+    @target.exception_handler(StarletteHTTPException)
+    async def handle_http_error(_request: Request, error: StarletteHTTPException) -> JSONResponse:
+        if error.status_code == 404:
+            return error_response(404, "not_found", "We can't find that.")
+        return error_response(error.status_code, "http_error", str(error.detail))
+
+
+register_error_handlers(app)

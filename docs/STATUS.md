@@ -1,6 +1,6 @@
 # Status
 
-**Phases 0 to 8 of 10 are done.** Organizations, contacts and deals work end to end: list, search, sort, paging, add, edit, archive and a detail page, on top of the shell and the sample data. A deal's stage changes in one click. Contact, deal and organization pages have a timeline, and contacts and deals have the inline log form with follow-ups. The pipeline board drags between and within columns and onto Won and Lost. The dashboard shows the figures, charts, follow-ups and recent activity. The build follows `docs/PLAN.md` section 2 in order, with `docs/spec.md` frozen as committed in `ec69874`. Calls where the spec is silent are in `docs/DECISIONS.md`.
+**Phases 0 to 9 of 10 are done.** Organizations, contacts and deals work end to end: list, search, sort, paging, add, edit, archive and a detail page, on top of the shell and the sample data. A deal's stage changes in one click. Contact, deal and organization pages have a timeline, and contacts and deals have the inline log form with follow-ups. The pipeline board drags between and within columns and onto Won and Lost. The dashboard shows the figures, charts, follow-ups and recent activity. The build follows `docs/PLAN.md` section 2 in order, with `docs/spec.md` frozen as committed in `ec69874`. Calls where the spec is silent are in `docs/DECISIONS.md`.
 
 ## How to run it
 
@@ -77,6 +77,12 @@ The database is `data/accountable.db` (set `DATABASE_URL` to use another). A new
   - Tests added: 10 pytest (the sample-data figures are checked against values worked out from the raw rows), 17 Vitest, 13 Playwright.
   - Seen in Chrome: the full dashboard, dismissed, and with no data. Screenshots go to `test-results/screens/`.
   - Extra readings: `AMB-61` to `AMB-66`. New library: Recharts (PLAN 1.6).
+- Phase 9: quick-add, search and shortcuts. Spec IDs delivered: `Q1`, `GS1`, `A15`, `KB1`, `KB2`, `KB6`.
+  - Backend: `GET /search?q=` in `services/search.py`, which asks the organization, contact and deal lists for five each, so a record is found by the same fields as in its table.
+  - Frontend: `features/search/` is the cmdk palette (150 ms pause, grouped, key detail, recent records when empty, "Nothing found for 'xyz'."). `QuickAddDialog` in `features/activities/` picks a contact or deal then shows the inline form's fields. `lib/shortcuts.ts` holds the key rules: `/` and Cmd or Ctrl+K search, `Q` quick add, ignored while typing or with a dialog open.
+  - Tests added: 7 pytest, 28 Vitest, 11 Playwright.
+  - Seen in Chrome: the palette with all three kinds, the Quick add pick and entry steps.
+  - Extra readings: `AMB-67` to `AMB-72`. New library: cmdk (PLAN 1.6).
 
 ## Seen in a real browser (phase 1)
 
@@ -99,4 +105,4 @@ Ideas outside the spec go in `docs/DECISIONS.md` under "Spec gaps and suggested 
 
 ## Next
 
-Phase 9: quick-add, search and the keyboard shortcuts.
+Phase 10: polish and verification.

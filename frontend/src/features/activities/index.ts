@@ -1,4 +1,5 @@
 export { TimelinePanel } from './TimelinePanel'
+export { QuickAddDialog } from './QuickAddDialog'
 export { ActivityFields, submitOnShortcut } from './ActivityFields'
 export { FollowUpChip } from './FollowUpChip'
 export {

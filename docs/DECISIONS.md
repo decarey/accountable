@@ -101,6 +101,12 @@ These are the spec's section 9 items. Each takes the as-specced or recommended o
 - `AMB-64` **What the follow-up row opens.** (`D6`) A row opens its deal when it has one, otherwise its contact. Ticking the box fades the row for a quarter of a second, then saves; the toast says "Follow-up marked done." with Undo for 8 seconds. If the save fails the row comes back and the error shows.
 - `AMB-65` **Dashboard layout.** (`D1` to `D8`) Welcome, four figures, Won by month beside the funnel, Pipeline by stage beside Follow-ups, then Recent activity across the full width in two columns. The spec's diagram shows only two chart panels and does not place `D5`.
 - `AMB-66` **Welcome banner flash.** (`D1`, `A16`) The banner waits for the settings to arrive, so it never shows for a moment and then goes. A failed settings request shows no banner.
+- `AMB-67` **Search order.** (`GS1`, `A15`) Typed text gives matches in name order, five of each type, found by the same fields as the tables (`AMB-27`). There is no ranking, so a name that merely contains the text sits among those that start with it. With nothing typed it is the five most recently changed of each type.
+- `AMB-68` **Stale results cannot be opened.** (`GS1`, `Q1`) While a new search is out, the list on screen is the answer to an earlier one. It is dimmed and its rows cannot be selected, so a quick Enter never opens a record that no longer matches what was typed. The first fresh row is selected when the answer arrives.
+- `AMB-69` **Quick add waits for the save.** (`Q1`, `QB2`) The dialog closes when the server has saved, not before, so a failed save keeps what was typed and shows the message in the dialog. The inline form is where logging is optimistic. The toast reads "Logged on {name}." with an Open contact or Open deal button.
+- `AMB-70` **Esc lets go of the log box.** (`KB3`, `KB6`) The log form on a contact or deal page starts with the cursor in its text box, which would swallow `Q` and `/`. Esc in a text box, with no dialog open, takes the focus out of it, so the shortcuts work again.
+- `AMB-71` **Cmd or Ctrl+K from a field.** (`KB1`, `KB6`) `KB6` ignores single letters while typing. Cmd or Ctrl+K is a chord, so it opens search from inside a field too. `/` and `Q` do not.
+- `AMB-72` **Where the shortcuts live.** (`KB1`, `KB2`) `AppShell` listens for them and holds whether search and Quick add are open. `App.tsx` says what those two are, so the shell imports no feature.
 
 ## 3. Conflicts
 

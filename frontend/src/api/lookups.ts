@@ -42,3 +42,19 @@ export function useContactLookup(text: string, organizationId: number | null) {
     placeholderData: keepPreviousData,
   })
 }
+
+export type SearchResults = components['schemas']['SearchResults']
+
+/**
+ * A15: organizations, contacts and deals matching the text, five of each at most. With no text it
+ * is the most recent of each. The last answer stays on screen while the next one loads.
+ */
+export function useSearchLookup(text: string, enabled = true) {
+  const q = text.trim()
+  return useQuery({
+    queryKey: [...queryRoots.search, q],
+    queryFn: ({ signal }) => apiFetch<SearchResults>('/search', { query: { q }, signal }),
+    enabled,
+    placeholderData: keepPreviousData,
+  })
+}

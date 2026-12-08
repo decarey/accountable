@@ -20,6 +20,7 @@ from app.routers import (
     health,
     organizations,
     pipeline,
+    search,
     settings,
 )
 
@@ -39,6 +40,7 @@ api.include_router(deals.router)
 api.include_router(activities.router)
 api.include_router(pipeline.router)
 api.include_router(dashboard.router)
+api.include_router(search.router)
 api.include_router(settings.router)
 
 

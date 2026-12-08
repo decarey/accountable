@@ -354,6 +354,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search */
+        get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/settings": {
         parameters: {
             query?: never;
@@ -816,6 +833,18 @@ export interface components {
             value_cents: number;
             /** Expected Revenue Cents */
             expected_revenue_cents: number;
+        };
+        /**
+         * SearchResults
+         * @description A15: matches grouped by type, at most five in each (GS1).
+         */
+        SearchResults: {
+            /** Organizations */
+            organizations: components["schemas"]["OrganizationRead"][];
+            /** Contacts */
+            contacts: components["schemas"]["ContactRead"][];
+            /** Deals */
+            deals: components["schemas"]["DealRead"][];
         };
         /** SettingsRead */
         SettingsRead: {
@@ -1797,6 +1826,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardRead"];
+                };
+            };
+        };
+    };
+    search: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResults"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

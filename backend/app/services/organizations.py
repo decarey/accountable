@@ -88,6 +88,9 @@ def _clean_website(value: str | None) -> str | None:
     )
     if not looks_right:
         raise Invalid({"website": "Enter a web address like example.com."})
+    if parts.username is not None or parts.password is not None:
+        # http://name:pw@host/ shows one site and goes to another, and keeps a password in a link.
+        raise Invalid({"website": "Leave out the user name and password."})
     return text
 
 

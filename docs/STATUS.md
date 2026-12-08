@@ -2,7 +2,7 @@
 
 **MVP complete. All 10 phases are done.** Accountable is a small sales CRM that runs on one computer: a dashboard with charts, a pipeline board, deals, contacts and organizations with search, sort, paging and archive, a timeline and follow-ups on every record, Quick add, global search and keyboard shortcuts. The build followed `docs/PLAN.md` section 2 in order, with `docs/spec.md` frozen as committed in `ec69874` (its diff is empty). Calls where the spec is silent are in `docs/DECISIONS.md`.
 
-Proof: `npm test` runs the static checks, 303 pytest, 228 Vitest and 116 Playwright tests in Chrome, and fails unless every one of the 119 spec IDs has a test or a manual entry (`scripts/check-trace.mjs --strict`). The manual checks are below.
+Proof: `npm test` runs the static checks, 309 pytest, 230 Vitest and 116 Playwright tests in Chrome, and fails unless every one of the 119 spec IDs has a test or a manual entry (`scripts/check-trace.mjs --strict`). The manual checks are below.
 
 ## How to run it
 
@@ -91,7 +91,7 @@ The database is `data/accountable.db` (set `DATABASE_URL` to use another). A new
   - Tests added: `accessibility.spec.ts` (nothing wider than 1100px, axe with no serious problems on all eight kinds of screen and in the dialogs, the palette and Quick add, Tab reaches every control with a visible ring, a keyboard-only journey), `performance.spec.ts` (logging, ticking a follow-up and dropping a card all answer inside 100 ms with the server held for a second), `test_performance.py` (with about 5,000 of each record every list, the board, search and a drop answer in under 100 ms), `test_persistence.py` (a restart keeps changes and does not reload the sample data), two Vitest for optimistic mark-done.
   - Strict trace is now part of `npm test`. `R9` is the one manual entry besides `DEC1` to `DEC8` (`scripts/trace-manual.json`).
   - Extra readings: `AMB-73` to `AMB-77`.
-- Review fixes after phase 10 (`docs/review.md`): numbers too large for the database no longer crash the API (`AMB-79`), a contact can't be moved away from deals it is the main contact on (`AMB-78`), and the API refuses requests that arrive under any host but this computer's own (`AMB-80`). Tests added: 20 pytest (`test_limits.py`, `test_security.py`, three in `test_contacts.py`), 2 Vitest, 1 Playwright.
+- Review fixes after phase 10 (`docs/review.md`): numbers too large for the database no longer crash the API (`AMB-79`), a contact can't be moved away from deals it is the main contact on (`AMB-78`), and the API refuses requests that arrive under any host but this computer's own (`AMB-80`). Tests added: 20 pytest (`test_limits.py`, `test_security.py`, three in `test_contacts.py`), 2 Vitest, 1 Playwright. The review's smaller points were fixed too: a website can't carry a user name or password (`AMB-82`), an entry on a contact and a deal needs them in the same organization (`AMB-81`), and a timeline cut at 500 says so (`AMB-83`); 6 pytest and 2 Vitest tests. The note about `.mcp.json` was a misreading: it is listed in `.prettierignore`, not `.gitignore`, so there was no conflict.
 
 ## Manual checks (phase 10, real Chrome)
 

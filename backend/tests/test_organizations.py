@@ -113,6 +113,31 @@ def test_a_website_must_look_like_a_web_address(client: TestClient, bad: str) ->
     }
 
 
+@pytest.mark.spec("F-ORG2", "A17")
+@pytest.mark.parametrize(
+    "given",
+    [
+        "http://user:pw@acme.example",
+        "user@acme.example/path",
+        "https://boss:@acme.example",
+        "https://:pw@acme.example",
+    ],
+)
+def test_a_website_with_a_user_name_or_password_is_refused(client: TestClient, given: str) -> None:
+    response = create(client, name="Acme", website=given)
+    assert response.status_code == 422
+    assert response.json()["error"]["fields"] == {
+        "website": "Leave out the user name and password."
+    }
+    assert client.get("/api/organizations").json()["total"] == 0
+
+
+@pytest.mark.spec("F-ORG2")
+def test_an_at_sign_in_the_path_or_query_is_fine(client: TestClient) -> None:
+    given = "https://acme.example/team/@jo?ref=a@b"
+    assert create(client, name="Acme", website=given).json()["website"] == given
+
+
 @pytest.mark.spec("F-ORG3")
 def test_industry_is_free_text_and_existing_ones_are_suggested(client: TestClient) -> None:
     create(client, name="A", industry="Retail")

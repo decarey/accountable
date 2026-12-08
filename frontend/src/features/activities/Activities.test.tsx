@@ -5,7 +5,7 @@ import { addDays, nextMonday, todayIso } from '../../lib/dates'
 import { jsonResponse, renderWithProviders, stubApi } from '../../test/render'
 import type { Activity } from './api'
 import { followUpPresets } from './followUp'
-import { TimelinePanel } from './TimelinePanel'
+import { TIMELINE_LIMIT, TimelinePanel } from './TimelinePanel'
 import { lastType } from './type'
 
 const NOW = new Date().toISOString()
@@ -63,6 +63,27 @@ describe('follow-up presets', () => {
       { label: 'Next week', date: '2026-12-14' },
     ])
     expect(nextMonday(today)).toBe('2026-12-14')
+  })
+})
+
+describe('a long timeline', () => {
+  const many = (count: number) => Array.from({ length: count }, (_, i) => entry(i + 1))
+
+  it('[A8] says so when the server has cut it at the latest 500', async () => {
+    serve(many(TIMELINE_LIMIT))
+    renderWithProviders(<TimelinePanel scope={contact} />)
+    expect(
+      await screen.findByText(
+        'Showing the latest 500 entries. Older ones are kept but not shown here.',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('[A8] says nothing when the whole timeline is shown', async () => {
+    serve(many(TIMELINE_LIMIT - 1))
+    renderWithProviders(<TimelinePanel scope={contact} />)
+    expect(await screen.findByText('Entry 1')).toBeInTheDocument()
+    expect(screen.queryByText(/Showing the latest/)).toBeNull()
   })
 })
 

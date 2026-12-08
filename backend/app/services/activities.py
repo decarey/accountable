@@ -194,6 +194,8 @@ def create_activity(
         _require_parent(connection, contacts, data.contact_id, "contact_id")
     if data.deal_id is not None:
         _require_parent(connection, deals, data.deal_id, "deal_id")
+    if data.contact_id is not None and data.deal_id is not None:
+        _require_same_organization(connection, data.contact_id, data.deal_id)
     result = connection.execute(
         insert(activities).values(
             **stamp_new(
@@ -220,6 +222,19 @@ def _require_parent(connection: Connection, table: Any, record_id: int, field: s
     if found is None:
         what = "contact" if field == "contact_id" else "deal"
         raise Invalid({field: f"Choose a {what} from the list."})
+
+
+def _require_same_organization(connection: Connection, contact_id: int, deal_id: int) -> None:
+    """An entry on both a contact and a deal needs them to belong together: the same organization,
+    as for a deal's contact (A19, AMB-81). The screens only ever log on one of them."""
+    contact = connection.execute(
+        select(contacts.c.organization_id).where(contacts.c.id == contact_id)
+    ).scalar_one()
+    deal = connection.execute(
+        select(deals.c.organization_id).where(deals.c.id == deal_id)
+    ).scalar_one()
+    if contact != deal:
+        raise Invalid({"deal_id": "Choose a deal from this contact's organization."})
 
 
 def _user_entry(connection: Connection, ctx: RequestContext, activity_id: int) -> ActivityRead:

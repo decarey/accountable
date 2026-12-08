@@ -7,6 +7,9 @@ import type { TimelineScope } from './keys'
 import { LogForm } from './LogForm'
 import { TimelineEntry } from './TimelineEntry'
 
+/** How many entries the server sends for one timeline, newest first (AMB-53). */
+export const TIMELINE_LIMIT = 500
+
 /**
  * C1, DP1, O1: the timeline of one record. A contact or a deal also gets the inline log form
  * (TL1); an organization shows everything on its contacts and deals, and logs nothing itself.
@@ -55,6 +58,11 @@ export function TimelinePanel({
           ))}
         </ol>
       )}
+      {entries.length >= TIMELINE_LIMIT ? (
+        <p className="pt-3 text-[0.9rem] text-midnight-soft">
+          Showing the latest {TIMELINE_LIMIT} entries. Older ones are kept but not shown here.
+        </p>
+      ) : null}
     </Panel>
   )
 }

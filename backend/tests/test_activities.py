@@ -56,6 +56,26 @@ def test_needs_a_contact_or_a_deal(client: TestClient) -> None:
     assert response.json()["error"]["fields"] == {"contact_id": "Choose a contact or a deal."}
 
 
+@pytest.mark.spec("A9", "A19", "A17")
+def test_an_entry_on_a_contact_and_a_deal_needs_the_same_organization(
+    client: TestClient, make: Factory
+) -> None:
+    acme, beta = make.org("Acme Ltd"), make.org("Beta Co")
+    jo = make.contact("Jo", org=acme)
+    stranger = make.contact("Sam", org=beta)
+    loner = make.contact("Pat")  # no organization
+    deal = make.deal(acme, "Big order")
+    ok = log(client, contact_id=jo, deal_id=deal)
+    assert ok.status_code == 201
+    assert ok.json()["contact"]["id"] == jo and ok.json()["deal"]["id"] == deal
+    for who in (stranger, loner):
+        refused = log(client, contact_id=who, deal_id=deal)
+        assert refused.status_code == 422, who
+        assert refused.json()["error"]["fields"] == {
+            "deal_id": "Choose a deal from this contact's organization."
+        }
+
+
 @pytest.mark.spec("A9", "A17")
 def test_a_missing_or_archived_parent_is_refused(client: TestClient, make: Factory) -> None:
     contact = make.contact()

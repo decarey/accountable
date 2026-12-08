@@ -25,7 +25,11 @@ export function renderWithProviders(ui: ReactNode, path = '/') {
   )
 }
 
-type Handler = (request: { url: URL; method: string; body: unknown }) => unknown | Response
+type Handler = (request: {
+  url: URL
+  method: string
+  body: unknown
+}) => unknown | Response | Promise<unknown>
 
 /**
  * Replace `fetch` with a function that answers from `handler`. Return a value for a 200 with JSON,
@@ -42,7 +46,7 @@ export function stubApi(handler: Handler) {
         body: init?.body ? JSON.parse(String(init.body)) : undefined,
       }
       calls.push(request)
-      const result = handler(request)
+      const result = await handler(request)
       if (result instanceof Response) return result
       return new Response(JSON.stringify(result), {
         status: 200,

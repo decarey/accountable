@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '../../api/client'
 import { invalidateAfter } from '../../api/invalidation'
+import { timelineKey } from '../../api/queryRoots'
 import type { components } from '../../api/schema'
 import { PAGE_SIZE } from '../../components/DataTable'
 import { type DealListParams, dealKeys } from './keys'
@@ -72,6 +73,10 @@ export function useArchiveDeal() {
   return useMutation({
     mutationFn: (id: number) => apiFetch<ArchiveCounts>(`/deals/${id}`, { method: 'DELETE' }),
     onSuccess: (_counts, id) =>
-      invalidateAfter(client, 'deal.archived', [dealKeys.detail(id), dealKeys.archivePreview(id)]),
+      invalidateAfter(client, 'deal.archived', [
+        dealKeys.detail(id),
+        dealKeys.archivePreview(id),
+        timelineKey('deal', id),
+      ]),
   })
 }

@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { TimelinePanel } from '../activities'
 import { ApiError } from '../../api/errors'
 import { Button } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
@@ -105,12 +106,7 @@ export function ContactPage({ renderPanels }: { renderPanels?: ContactPanels }) 
 
       <div className="grid gap-4">
         {renderPanels?.({ id: contact.id, name: contact.name, organization: contact.organization })}
-        <Panel aria-labelledby="timeline-heading">
-          <h2 id="timeline-heading" className="mb-2 text-[1.05rem] font-semibold">
-            Timeline
-          </h2>
-          <p className="text-midnight-soft">Nothing logged yet.</p>
-        </Panel>
+        <TimelinePanel scope={{ kind: 'contact', id: contact.id }} />
       </div>
 
       <ContactFormDialog open={editing} onOpenChange={setEditing} contact={contact} />

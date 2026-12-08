@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '../../api/client'
 import { invalidateAfter } from '../../api/invalidation'
+import { timelineKey } from '../../api/queryRoots'
 import type { components } from '../../api/schema'
 import { PAGE_SIZE } from '../../components/DataTable'
 import { type OrganizationListParams, organizationKeys } from './keys'
@@ -68,6 +69,7 @@ export function useArchiveOrganization() {
       invalidateAfter(client, 'organization.archived', [
         organizationKeys.detail(id),
         organizationKeys.archivePreview(id),
+        timelineKey('organization', id),
       ]),
   })
 }

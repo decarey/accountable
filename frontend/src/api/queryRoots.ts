@@ -14,4 +14,11 @@ export const queryRoots = {
   settings: ['settings'],
 } as const
 
+/**
+ * The key of one record's timeline. The record's own archive uses it too, to leave that timeline
+ * alone, since it would only answer "not found".
+ */
+export const timelineKey = (kind: 'contact' | 'deal' | 'organization', id: number) =>
+  [...queryRoots.activities, kind, id] as const
+
 export type QueryRoot = keyof typeof queryRoots

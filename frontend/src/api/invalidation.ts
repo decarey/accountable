@@ -32,6 +32,8 @@ export const refreshes = {
     'dashboard',
     'search',
   ],
+  // A logged, edited or deleted entry is on timelines, follow-up lists and the dashboard.
+  'activity.saved': ['activities', 'followUps', 'dashboard'],
   // A deal shows in the organization's and contact's counts, on the board and the dashboard, and a
   // stage change adds a timeline line, so everything that lists any of those refreshes.
   'deal.saved': [

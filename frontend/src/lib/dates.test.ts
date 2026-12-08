@@ -73,3 +73,20 @@ describe('dates', () => {
     expect(overdueLabel(3)).toBe('3 days overdue')
   })
 })
+
+describe('follow-up dates', () => {
+  it('[F-ACT4] next week is the next Monday strictly after today (AMB-21)', async () => {
+    const { nextMonday } = await import('./dates')
+    expect(nextMonday('2026-12-08')).toBe('2026-12-14') // a Tuesday
+    expect(nextMonday('2026-12-13')).toBe('2026-12-14') // a Sunday
+    expect(nextMonday('2026-12-14')).toBe('2026-12-21') // a Monday is 7 days ahead
+    expect(nextMonday('2026-12-31')).toBe('2027-01-04') // across the year
+  })
+
+  it('[F-ACT3] a timestamp round-trips through a datetime-local value', async () => {
+    const { fromLocalInput, toLocalInput } = await import('./dates')
+    const local = toLocalInput('2026-12-08T14:30:00Z')
+    expect(local).toMatch(/^2026-12-0[89]T\d\d:30$/)
+    expect(fromLocalInput(local)).toBe('2026-12-08T14:30:00.000Z')
+  })
+})

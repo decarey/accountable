@@ -151,3 +151,29 @@ export const ExternalLinkIcon = (p: IconProps) => (
     <path d="M17 14v4a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 5 18V9a1.5 1.5 0 0 1 1.5-1.5H10" />
   </Icon>
 )
+
+export const NoteIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M6 4.5h9l3.5 3.5v11a1 1 0 0 1-1 1h-11.5a1 1 0 0 1-1-1v-13.5a1 1 0 0 1 1-1Z" />
+    <path d="M9 12h6M9 15.5h4" />
+  </Icon>
+)
+
+export const PhoneIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M6.5 4h2.6l1.4 3.7-1.8 1.2a10 10 0 0 0 4.4 4.4l1.2-1.8 3.7 1.4v2.6a1.8 1.8 0 0 1-2 1.8A13.6 13.6 0 0 1 4.7 6a1.8 1.8 0 0 1 1.8-2Z" />
+  </Icon>
+)
+
+export const MailIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="4" y="6" width="16" height="12" rx="1.8" />
+    <path d="m4.5 7.5 7.5 5.5 7.5-5.5" />
+  </Icon>
+)
+
+export const ArrowRightIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 12h13M13 6.5 18.5 12 13 17.5" />
+  </Icon>
+)

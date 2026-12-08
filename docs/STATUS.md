@@ -1,6 +1,6 @@
 # Status
 
-**Phases 0 to 5 of 10 are done.** Organizations, contacts and deals work end to end: list, search, sort, paging, add, edit, archive and a detail page, on top of the shell and the sample data. Record pages list their contacts and deals, and a deal's stage can be changed in one click. The timeline, follow-ups, Pipeline and Dashboard are still placeholders. The build follows `docs/PLAN.md` section 2 in order, with `docs/spec.md` frozen as committed in `ec69874`. Calls where the spec is silent are in `docs/DECISIONS.md`.
+**Phases 0 to 6 of 10 are done.** Organizations, contacts and deals work end to end: list, search, sort, paging, add, edit, archive and a detail page, on top of the shell and the sample data. A deal's stage changes in one click. Contact, deal and organization pages have a timeline, and contacts and deals have the inline log form with follow-ups. Pipeline and Dashboard are still placeholders. The build follows `docs/PLAN.md` section 2 in order, with `docs/spec.md` frozen as committed in `ec69874`. Calls where the spec is silent are in `docs/DECISIONS.md`.
 
 ## How to run it
 
@@ -58,6 +58,13 @@ The database is `data/accountable.db` (set `DATABASE_URL` to use another). A new
   - Tests added: 57 pytest, 28 Vitest, 16 Playwright covering every ID above.
   - Seen in Chrome at 1440 by 900: the deals list, the deal page with its stepper and Late marker, and the deals panel on an organization page. Screenshots go to `test-results/screens/`.
   - Extra readings: `AMB-50` to `AMB-52`.
+- Phase 6: activities, timeline and follow-ups. Spec IDs delivered: `F-ACT1` to `F-ACT4`, `TL1` to `TL4`, `A8` to `A11`.
+  - Backend: `services/activities.py` (timelines for a contact, a deal and an organization, create, edit, mark done, archive, open follow-ups with `overdue` and `days_overdue`; the stage-change entry is still written here, by `change_stage()` only). System entries cannot be edited or deleted.
+  - Frontend: `features/activities/` with `TimelinePanel` (used on the contact, deal and organization pages), `LogForm` (type toggle that remembers the last type, a focused text box, follow-up presets that clear on a second click, a date picker, an editable time, Log and Ctrl or Cmd+Enter; the entry shows before the server answers and comes off again if the save fails), inline edit, a small delete confirm, and the follow-up chip (open, overdue in Raspberry, done with a tick) that marks it done. `ActivityFields` is shared so Quick add can reuse it.
+  - Timing: with the type already set, a call with a follow-up is one typed line and two clicks (a preset, then Log), or the keyboard alone with Ctrl or Cmd+Enter.
+  - Tests added: 22 pytest, 21 Vitest, 14 Playwright covering every ID above.
+  - Seen in Chrome at 1440 by 900: the empty timeline, a contact timeline with open, overdue and done chips, a deal timeline with stage moves, and the organization activity list. Screenshots go to `test-results/screens/`.
+  - Extra readings: `AMB-53` to `AMB-56`.
 
 ## Seen in a real browser (phase 1)
 
@@ -80,4 +87,4 @@ Ideas outside the spec go in `docs/DECISIONS.md` under "Spec gaps and suggested 
 
 ## Next
 
-Phase 6: activities, the timeline on the three record pages, and follow-ups.
+Phase 7: the pipeline board.

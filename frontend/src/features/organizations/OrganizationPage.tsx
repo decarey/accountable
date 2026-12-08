@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { TimelinePanel } from '../activities'
 import { ApiError } from '../../api/errors'
 import { Button } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
@@ -103,12 +104,11 @@ export function OrganizationPage({ renderPanels }: { renderPanels?: Organization
           )}
         </Panel>
         {renderPanels?.({ id: organization.id, name: organization.name })}
-        <Panel aria-labelledby="timeline-heading" className="lg:col-span-2">
-          <h2 id="timeline-heading" className="mb-2 text-[1.05rem] font-semibold">
-            Activity
-          </h2>
-          <p className="text-midnight-soft">Nothing logged yet.</p>
-        </Panel>
+        <TimelinePanel
+          scope={{ kind: 'organization', id: organization.id }}
+          heading="Activity"
+          className="lg:col-span-2"
+        />
       </div>
 
       <OrganizationFormDialog

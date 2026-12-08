@@ -82,3 +82,30 @@ export function describeTimestamp(
 export function overdueLabel(daysOverdue: number): string {
   return daysOverdue === 1 ? '1 day overdue' : `${daysOverdue} days overdue`
 }
+
+/** The next Monday strictly after `iso`: on a Monday it is 7 days ahead (AMB-21). */
+export function nextMonday(iso: string): string {
+  const day = parseDate(iso).getDay() // 0 is Sunday
+  return addDays(iso, (8 - day) % 7 || 7)
+}
+
+/** `14:30` in the user's time zone, for a stored UTC timestamp. */
+export function timeOf(timestamp: string): string {
+  const date = new Date(timestamp)
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+}
+
+/** A stored UTC timestamp as the value of a `datetime-local` input: `2026-12-08T14:30`. */
+export function toLocalInput(timestamp: string): string {
+  return `${localDateOf(timestamp)}T${timeOf(timestamp)}`
+}
+
+/** A `datetime-local` value, read as the user's local time, as a UTC timestamp to send. */
+export function fromLocalInput(value: string): string {
+  return new Date(value).toISOString()
+}
+
+/** The current moment as the value of a `datetime-local` input. */
+export function nowLocalInput(now: Date = new Date()): string {
+  return `${toIsoDate(now)}T${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+}

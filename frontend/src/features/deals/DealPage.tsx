@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { TimelinePanel } from '../activities'
 import { ApiError, messageOf } from '../../api/errors'
 import { Button } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
@@ -126,12 +127,7 @@ export function DealPage() {
         />
       </Panel>
 
-      <Panel aria-labelledby="timeline-heading">
-        <h2 id="timeline-heading" className="mb-2 text-[1.05rem] font-semibold">
-          Timeline
-        </h2>
-        <p className="text-midnight-soft">Nothing logged yet.</p>
-      </Panel>
+      <TimelinePanel scope={{ kind: 'deal', id: deal.id }} />
 
       <DealFormDialog open={editing} onOpenChange={setEditing} deal={deal} />
       <ArchiveDealDialog

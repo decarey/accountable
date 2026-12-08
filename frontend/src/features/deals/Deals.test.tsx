@@ -72,6 +72,7 @@ function serve(handler: (request: Req) => unknown) {
         page_size: 20,
       }
     }
+    if (request.url.pathname.endsWith('/activities') && request.method === 'GET') return []
     if (request.url.pathname.endsWith('/archive-preview')) {
       return { contacts: 0, deals: 0, activities: 0 }
     }

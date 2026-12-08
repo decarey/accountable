@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '../../api/client'
 import { invalidateAfter } from '../../api/invalidation'
+import { timelineKey } from '../../api/queryRoots'
 import type { components } from '../../api/schema'
 import { PAGE_SIZE } from '../../components/DataTable'
 import { type ContactListParams, contactKeys } from './keys'
@@ -59,6 +60,7 @@ export function useArchiveContact() {
       invalidateAfter(client, 'contact.archived', [
         contactKeys.detail(id),
         contactKeys.archivePreview(id),
+        timelineKey('contact', id),
       ]),
   })
 }

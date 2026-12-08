@@ -51,6 +51,7 @@ type Req = { url: URL; method: string; body: unknown }
 function serve(handler: (request: Req) => unknown) {
   return stubApi((request) => {
     if (request.url.pathname === '/api/organizations') return ORGS
+    if (request.url.pathname.endsWith('/activities') && request.method === 'GET') return []
     return handler(request)
   })
 }

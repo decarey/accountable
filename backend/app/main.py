@@ -12,7 +12,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.db.bootstrap import ensure_database
 from app.errors import Duplicate, Invalid, NotFound
-from app.routers import activities, contacts, deals, health, organizations
+from app.routers import activities, contacts, deals, health, organizations, pipeline
 
 
 @asynccontextmanager
@@ -28,6 +28,7 @@ api.include_router(organizations.router)
 api.include_router(contacts.router)
 api.include_router(deals.router)
 api.include_router(activities.router)
+api.include_router(pipeline.router)
 
 
 def _operation_id(route: APIRoute) -> str:

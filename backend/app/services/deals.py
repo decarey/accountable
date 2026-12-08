@@ -268,6 +268,95 @@ def change_stage(
     return True
 
 
+def _column(
+    connection: Connection, stage: str, *, excluding: int | None = None
+) -> list[tuple[int, int]]:
+    """The (id, position) of each active deal in a column, in board order."""
+    query = (
+        select(deals.c.id, deals.c.position)
+        .where(deals.c.stage == stage, active(deals))
+        .order_by(deals.c.position, deals.c.id)
+    )
+    if excluding is not None:
+        query = query.where(deals.c.id != excluding)
+    return [(row.id, row.position) for row in connection.execute(query)]
+
+
+def _renumber(connection: Connection, stage: str, *, excluding: int) -> None:
+    """A18: the gap between two neighbours ran out, so space the column out again, keeping its
+    order. Only `position` changes, so those deals do not look as if they were edited."""
+    for index, (deal_id, _position) in enumerate(_column(connection, stage, excluding=excluding)):
+        connection.execute(
+            update(deals).where(deals.c.id == deal_id).values(position=(index + 1) * POSITION_GAP)
+        )
+
+
+def _place(
+    connection: Connection, ctx: RequestContext, deal_id: int, stage: str, before_id: int | None
+) -> None:
+    """A18, AMB-13: put a card in front of `before_id`, or last when it is omitted. The card takes
+    a position between its new neighbours, and the column is renumbered only when there is no
+    room between them."""
+    for _attempt in range(2):
+        others = _column(connection, stage, excluding=deal_id)
+        if before_id is None:
+            position = (others[-1][1] if others else 0) + POSITION_GAP
+            break
+        index = next(i for i, (other_id, _p) in enumerate(others) if other_id == before_id)
+        after = others[index][1]
+        if index == 0:
+            position = after - POSITION_GAP
+            break
+        before = others[index - 1][1]
+        if after - before >= 2:
+            position = (before + after) // 2
+            break
+        _renumber(connection, stage, excluding=deal_id)
+    else:  # pragma: no cover - a renumbered column always has room
+        raise RuntimeError("Could not make room in the column.")
+    connection.execute(
+        update(deals)
+        .where(deals.c.id == deal_id)
+        .values(**stamp_changed(ctx, {"position": position}))
+    )
+
+
+def move_deal(
+    connection: Connection,
+    ctx: RequestContext,
+    deal_id: int,
+    to_stage: str,
+    before_id: int | None,
+) -> None:
+    """A13, A18, P3, P8: set a deal's stage and place it in the column. A new stage goes through
+    `change_stage()`, so the probability, history and timeline follow (R6). A move inside the
+    column only changes position (AMB-12)."""
+    if to_stage not in STAGES:
+        raise Invalid({"stage": "Choose one of the six stages."})
+    if before_id is not None:
+        if before_id == deal_id:
+            raise Invalid({"before_id": "A card can't go in front of itself."})
+        neighbour = connection.execute(
+            select(deals.c.id).where(
+                deals.c.id == before_id, deals.c.stage == to_stage, active(deals)
+            )
+        ).first()
+        if neighbour is None:
+            raise Invalid({"before_id": "That card isn't in this column."})
+    change_stage(connection, ctx, deal_id, to_stage)  # 404 here if the deal is missing
+    _place(connection, ctx, deal_id, to_stage, before_id)
+
+
+def open_deals(connection: Connection, ctx: RequestContext) -> list[DealRead]:
+    """Every open deal, in stage order and then board order (A12)."""
+    rows = connection.execute(
+        _select_read(ctx.today)
+        .where(deals.c.stage.in_(OPEN_STAGES))
+        .order_by(_stage_rank, deals.c.position, deals.c.id)
+    ).all()
+    return [_to_read(row) for row in rows]
+
+
 def list_deals(
     connection: Connection,
     ctx: RequestContext,

@@ -303,6 +303,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pipeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Pipeline */
+        get: operations["get_pipeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/deals/{deal_id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move Deal */
+        post: operations["move_deal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -569,6 +603,19 @@ export interface components {
             detail?: components["schemas"]["ValidationError"][];
         };
         /**
+         * MoveDeal
+         * @description A13: the stage a card was dropped in, and the card it now sits in front of (none: last).
+         */
+        MoveDeal: {
+            /**
+             * Stage
+             * @default
+             */
+            stage: string;
+            /** Before Id */
+            before_id?: number | null;
+        };
+        /**
          * OrganizationCreate
          * @description Only the shape is checked here. The rules and messages live in the service (F-ORG1 to 4).
          */
@@ -659,6 +706,37 @@ export interface components {
             page: number;
             /** Page Size */
             page_size: number;
+        };
+        /** PipelineColumn */
+        PipelineColumn: {
+            /** Count */
+            count: number;
+            /** Value Cents */
+            value_cents: number;
+            /** Expected Revenue Cents */
+            expected_revenue_cents: number;
+            /** Stage */
+            stage: string;
+            /** Deals */
+            deals: components["schemas"]["DealRead"][];
+        };
+        /**
+         * PipelineRead
+         * @description A12: the four open columns in order, with the totals for each and for the whole board.
+         */
+        PipelineRead: {
+            /** Columns */
+            columns: components["schemas"]["PipelineColumn"][];
+            totals: components["schemas"]["PipelineTotals"];
+        };
+        /** PipelineTotals */
+        PipelineTotals: {
+            /** Count */
+            count: number;
+            /** Value Cents */
+            value_cents: number;
+            /** Expected Revenue Cents */
+            expected_revenue_cents: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -1528,6 +1606,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FollowUps"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_pipeline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineRead"];
+                };
+            };
+        };
+    };
+    move_deal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveDeal"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineRead"];
                 };
             };
             /** @description Validation Error */

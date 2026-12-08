@@ -91,6 +91,10 @@ These are the spec's section 9 items. Each takes the as-specced or recommended o
 - `AMB-54` **Refusing a change to a system entry.** (`A10`, `TL2`) Editing or deleting a stage-change entry answers 422 with a message on `kind`, since the request is well formed and the rule refuses it. `done` on an entry with no follow-up is also a 422 (on `done`). A new follow-up date on an entry that was done makes it open again.
 - `AMB-55` **Follow-ups response.** (`A11`) `GET /follow-ups` returns `{ items, total }` with an optional `limit`, so the dashboard can show 10 and still say how many there are (`D6`). Entries are the same shape as timeline entries.
 - `AMB-56` **The time on the log form is tucked away.** (`F-ACT3`, `TL1`) "When" shows as a quiet "When: now (change)" link under the presets and opens a date and time field. Most entries are logged as they happen, so the common path has fewer controls. The same fields are used in the edit form, where the time is shown from the start.
+- `AMB-57` **Won and Lost zones stay in view.** (`P4`) The zones slide in below the board but stick to the bottom of the window while a card is held, so they can be reached however tall the board is. Without that, a column of seven or more cards pushes them off screen.
+- `AMB-58` **Board drags follow the pointer.** (`P3`, `P7`) A pointer drag is over a column only while the pointer is inside it, so letting go in the gap between columns or outside the board changes nothing. A keyboard drag has no pointer and goes by the card's own position. Escape puts the card back in both cases.
+- `AMB-59` **A stale `before_id` is refused.** (`A13`, `P4`) A move naming a `before_id` that is not in the target column (it moved or was archived) answers 422 on `before_id`, and nothing changes. Undo catches that and puts the deal last in its old column instead.
+- `AMB-60` **Board totals add up the cards.** (`P1`, `A12`) A column's expected revenue is the sum of its cards' rounded figures (`R5`), so the columns, the board and the cards always agree to the cent.
 
 ## 3. Conflicts
 

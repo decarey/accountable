@@ -1,6 +1,6 @@
 # Status
 
-**Phases 0 to 6 of 10 are done.** Organizations, contacts and deals work end to end: list, search, sort, paging, add, edit, archive and a detail page, on top of the shell and the sample data. A deal's stage changes in one click. Contact, deal and organization pages have a timeline, and contacts and deals have the inline log form with follow-ups. Pipeline and Dashboard are still placeholders. The build follows `docs/PLAN.md` section 2 in order, with `docs/spec.md` frozen as committed in `ec69874`. Calls where the spec is silent are in `docs/DECISIONS.md`.
+**Phases 0 to 7 of 10 are done.** Organizations, contacts and deals work end to end: list, search, sort, paging, add, edit, archive and a detail page, on top of the shell and the sample data. A deal's stage changes in one click. Contact, deal and organization pages have a timeline, and contacts and deals have the inline log form with follow-ups. The pipeline board drags between and within columns and onto Won and Lost. The Dashboard is still a placeholder. The build follows `docs/PLAN.md` section 2 in order, with `docs/spec.md` frozen as committed in `ec69874`. Calls where the spec is silent are in `docs/DECISIONS.md`.
 
 ## How to run it
 
@@ -65,6 +65,12 @@ The database is `data/accountable.db` (set `DATABASE_URL` to use another). A new
   - Tests added: 22 pytest, 21 Vitest, 14 Playwright covering every ID above.
   - Seen in Chrome at 1440 by 900: the empty timeline, a contact timeline with open, overdue and done chips, a deal timeline with stage moves, and the organization activity list. Screenshots go to `test-results/screens/`.
   - Extra readings: `AMB-53` to `AMB-56`.
+- Phase 7: pipeline. Spec IDs delivered: `P1` to `P8`, `A12`, `A13`, `A18`.
+  - Backend: `GET /pipeline` (four open columns in position order with column and board totals) and `POST /deals/{id}/move`. `move_deal()` in `services/deals.py` sends a new stage through `change_stage()` and then places the card: before `before_id`, or last. Positions are 1,000 apart, a card dropped between two takes the midpoint, and a column is renumbered only when the gap is used up. `services/pipeline.py` builds the board.
+  - Frontend: `features/pipeline/` (dnd-kit). Cards drag between and within columns with a drop position shown, the figures change at once and roll back with a toast if the save fails, Won and Lost zones appear while a card is held (Undo for 8 seconds), Add deal at the foot of each column fixes the stage, empty columns say so, late cards are marked. Space picks a card up, the arrow keys move it, Space drops it, Enter opens the deal, and a screen reader is told where the card is.
+  - Tests added: 16 pytest, 18 Vitest, 15 Playwright (real pointer drags and keyboard drags, run three times in a row without a failure).
+  - Seen in Chrome: the board, a card held with the zones showing, an empty board, and the deals list after a drag. Screenshots go to `test-results/screens/`.
+  - Extra readings: `AMB-57` to `AMB-60`. New library: `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities` (named in PLAN section 1.6).
 
 ## Seen in a real browser (phase 1)
 
@@ -87,4 +93,4 @@ Ideas outside the spec go in `docs/DECISIONS.md` under "Spec gaps and suggested 
 
 ## Next
 
-Phase 7: the pipeline board.
+Phase 8: the dashboard.

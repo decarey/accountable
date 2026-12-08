@@ -47,7 +47,7 @@ export default tseslint.config(
     settings: {
       // Lets the plugin resolve extensionless imports such as '../deals/DealsScreen'.
       // Without it a target is "unknown" and the check silently passes.
-      'import/resolver': { node: { extensions: ['.ts', '.tsx', '.js', '.css'] } },
+      'import/resolver': { node: { extensions: ['.ts', '.tsx', '.d.ts', '.js', '.css'] } },
       'boundaries/elements': [
         { type: 'feature', pattern: 'frontend/src/features/*', capture: ['name'] },
         { type: 'components', pattern: 'frontend/src/components' },
@@ -69,7 +69,9 @@ export default tseslint.config(
             {
               from: { element: { type: 'feature' } },
               allow: [
-                { to: { element: { types: ['components', 'lib', 'api', 'theme'] } } },
+                {
+                  to: { element: { types: ['components', 'lib', 'api', 'theme', 'test-support'] } },
+                },
                 // Another feature, only through its public index.ts. Imports inside one feature are internal.
                 { to: { element: { type: 'feature', fileInternalPath: 'index.ts' } } },
               ],
@@ -78,11 +80,19 @@ export default tseslint.config(
             },
             {
               from: { element: { type: 'components' } },
-              allow: { to: { element: { types: ['lib', 'theme'] } } },
-              message: 'Shared components may use only lib and theme.',
+              allow: { to: { element: { types: ['lib', 'theme', 'test-support'] } } },
+              message: 'Shared components may use only lib and theme (and test helpers, in tests).',
             },
-            { from: { element: { type: 'api' } }, allow: { to: { element: { type: 'lib' } } } },
+            {
+              from: { element: { type: 'api' } },
+              allow: { to: { element: { types: ['lib', 'test-support'] } } },
+            },
             { from: { element: { type: 'lib' } }, allow: { to: { element: { type: 'lib' } } } },
+            {
+              // Test helpers wrap the real providers.
+              from: { element: { type: 'test-support' } },
+              allow: { to: { element: { types: ['components', 'lib', 'api'] } } },
+            },
             {
               // theme holds only theme.css and its contrast test, which reads the css with Vite's ?raw.
               from: { element: { type: 'theme' } },
@@ -91,7 +101,13 @@ export default tseslint.config(
             {
               from: { element: { type: 'app' } },
               allow: [
-                { to: { element: { types: ['components', 'lib', 'api', 'theme', 'app'] } } },
+                {
+                  to: {
+                    element: {
+                      types: ['components', 'lib', 'api', 'theme', 'app', 'test-support'],
+                    },
+                  },
+                },
                 { to: { element: { type: 'feature', fileInternalPath: 'index.ts' } } },
               ],
             },

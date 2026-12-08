@@ -7,11 +7,12 @@ from typing import Any
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.db.bootstrap import ensure_database
 from app.errors import Duplicate, Invalid, NotFound
-from app.routers import health
+from app.routers import health, organizations
 
 
 @asynccontextmanager
@@ -23,9 +24,17 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 api = APIRouter(prefix="/api")
 api.include_router(health.router)
+api.include_router(organizations.router)
+
+
+def _operation_id(route: APIRoute) -> str:
+    """Name each operation after its function, so the generated frontend types read well."""
+    return route.name
+
 
 app = FastAPI(
     title="Accountable",
+    generate_unique_id_function=_operation_id,
     docs_url="/api/docs",
     openapi_url="/api/openapi.json",
     lifespan=lifespan,

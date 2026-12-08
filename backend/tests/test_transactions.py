@@ -8,9 +8,9 @@ from sqlalchemy import Engine, func, select
 from app.context import RequestContext, get_context
 from app.db.scope import stamp_new
 from app.db.tables import organizations
+from app.deps import Ctx, Db
 from app.errors import Invalid
 from app.main import register_error_handlers
-from app.routers.deps import Ctx, Db
 
 
 @pytest.fixture
@@ -71,3 +71,38 @@ def test_services_never_commit(connection, ctx: RequestContext, engine: Engine) 
     connection.execute(organizations.insert().values(**stamp_new(ctx, {"name": "Pending"})))
     with engine.connect() as other:
         assert other.execute(select(func.count()).select_from(organizations)).scalar_one() == 0
+
+
+@pytest.mark.spec("A6", "R3")
+def test_a_failure_part_way_through_an_archive_cascade_changes_nothing(
+    client: TestClient, engine: Engine, make, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.db.tables import activities, contacts, deals
+    from app.services import archive
+
+    org = make.org("Acme Ltd")
+    contact = make.contact("Jo", org=org)
+    deal = make.deal(org)
+    make.activity(contact=contact)
+    make.activity(deal=deal)
+
+    real = archive.stamp_archived
+    calls = {"count": 0}
+
+    def fails_on_the_second_table(ctx: RequestContext) -> dict:
+        calls["count"] += 1
+        if calls["count"] == 2:
+            raise RuntimeError("the disk filled up")
+        return real(ctx)
+
+    monkeypatch.setattr(archive, "stamp_archived", fails_on_the_second_table)
+    with pytest.raises(RuntimeError):
+        client.delete(f"/api/organizations/{org}")
+    assert calls["count"] >= 2  # it really did get part way through
+
+    with engine.connect() as connection:
+        for table in (organizations, contacts, deals, activities):
+            flagged = connection.execute(
+                select(func.count()).select_from(table).where(table.c.archived_at.is_not(None))
+            ).scalar_one()
+            assert flagged == 0, f"{table.name} was left half archived"

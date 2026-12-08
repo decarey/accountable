@@ -10,7 +10,7 @@ from app.config import DEFAULT_DATABASE_URL, database_url
 from app.context import DEFAULT_USER_ID, RequestContext, default_context, get_context
 from app.db.scope import stamp_new
 from app.db.tables import organizations, users
-from app.routers.deps import Ctx
+from app.deps import Ctx
 
 
 @pytest.mark.spec("R7")

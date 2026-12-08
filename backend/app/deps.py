@@ -1,4 +1,5 @@
-"""The dependencies routers use, as short aliases.
+"""The dependencies routers use, as short aliases. Kept outside routers/ so routers never
+import db.
 
 `scope="function"` makes the transaction end before the response is sent, so a change is committed
 before the browser can ask for it again.

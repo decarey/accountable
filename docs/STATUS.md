@@ -1,6 +1,6 @@
 # Status
 
-**Phases 0 to 2 of 10 are done.** The app starts, shows the shell with five empty sections, and has a database full of sample data behind it. There are no data screens or API endpoints yet (they start in phase 3). The build follows `docs/PLAN.md` section 2 in order, with `docs/spec.md` frozen as committed in `ec69874`. Calls where the spec is silent are in `docs/DECISIONS.md`.
+**Phases 0 to 3 of 10 are done.** Organizations work end to end: list, search, sort, paging, add, edit, archive and a detail page, on top of the shell and the sample data. Contacts, Deals, Pipeline and Dashboard are still placeholders. The build follows `docs/PLAN.md` section 2 in order, with `docs/spec.md` frozen as committed in `ec69874`. Calls where the spec is silent are in `docs/DECISIONS.md`.
 
 ## How to run it
 
@@ -39,6 +39,13 @@ The database is `data/accountable.db` (set `DATABASE_URL` to use another). A new
   - Tests added: 50 pytest (schema, migrations, context, seed, reset, error shape, transactions). The Playwright run now resets its own database (`data/e2e.db`) before starting the backend. Checked by hash that a full `npm test` leaves `data/accountable.db` unchanged.
   - Tried by hand: first start with no `data/` folder creates and seeds the database; adding a record, stopping and starting again keeps it (26 organizations after restart, no reseed); `npm run seed` with `y` backs up and resets.
 
+- Phase 3: organizations end to end. Spec IDs delivered: `R1`, `R2`, `R8`, `T1` to `T8`, `TC1`, `F-GEN1`, `F-GEN2`, `F-ORG1` to `F-ORG4`, `A2` to `A7`, `O1`, `KB3`, `KB4`.
+  - Backend: `/api/organizations` (list with search, sort and paging; create; read; patch; archive preview; archive; industries). Rules in `services/organizations.py`; the shared list helper in `services/listing.py`; the cascade is the registry in `services/archive.py`, with a test that fails if a new table with `archived_at` is left out of it. `deps.py` moved to `app/deps.py` so routers and services share one layer map.
+  - Frontend: `DataTable` (TanStack Table 8: search in the URL after 250 ms, sort cycle, 25 per page with range, clickable and arrow-key rows, sticky header, skeletons, empty and error states), `Dialog`, `ConfirmArchiveDialog`, `Toast`, `Chip`, form fields, and `api/` (client, error mapping, one invalidation map). `features/organizations/` holds the list, the form dialog (react-hook-form and zod) and the detail page.
+  - Tests added: 65 pytest (listing, organizations, archive and cascade, layering, transaction rollback), 61 Vitest (money, dates, formats, error mapping, invalidation, the table and the form), 18 Playwright (the whole flow in Chrome, with the console guard on). Each opens a real browser and archives what it creates, so the sample data stays as it was.
+  - Seen in Chrome at 1440 by 900: the list, the archive dialog with the cascade counts, and the organization page. Screenshots are written to `test-results/screens/` by the Playwright run.
+  - Extra endpoint and other readings: `AMB-44` to `AMB-48`.
+
 ## Seen in a real browser (phase 1)
 
 Chrome, at 1440 by 900 and at the 1100px minimum: Instrument Sans body, Instrument Serif page title, Sea Green current section, Midnight Quick add button, rounded white panels with no outlines, page background `#F0F4F5`, nothing in the console. The not-found page and the record placeholders open.
@@ -60,4 +67,4 @@ Ideas outside the spec go in `docs/DECISIONS.md` under "Spec gaps and suggested 
 
 ## Next
 
-Phase 3: organizations end to end. The list endpoint with search, sort and paging, create, edit and archive with the cascade preview, the shared table, dialogs and toasts, and the organization page. It is the pattern contacts and deals copy.
+Phase 4: contacts. The same pattern as organizations, plus the status filter, the email duplicate rule, the organization select, the contact page and the contact panel on the organization page.

@@ -1,0 +1,50 @@
+/**
+ * Which cached data each action refreshes, across features, in one place (PLAN 1.0).
+ * When an action changes data that another screen shows, list that screen's root here.
+ */
+import type { QueryClient } from '@tanstack/react-query'
+import { type QueryRoot, queryRoots } from './queryRoots'
+
+export const refreshes = {
+  // The organization's name appears on contacts, deals and cards, and in search.
+  'organization.saved': ['organizations', 'contacts', 'deals', 'pipeline', 'search'],
+  // Archiving an organization hides its contacts, deals and activities everywhere (R3).
+  'organization.archived': [
+    'organizations',
+    'contacts',
+    'deals',
+    'activities',
+    'followUps',
+    'pipeline',
+    'dashboard',
+    'search',
+  ],
+} as const satisfies Record<string, readonly QueryRoot[]>
+
+export type Action = keyof typeof refreshes
+
+function startsWith(key: readonly unknown[], prefix: readonly unknown[]): boolean {
+  return prefix.every((part, index) => JSON.stringify(key[index]) === JSON.stringify(part))
+}
+
+/**
+ * Refresh everything an action touches. `except` names queries that must not be fetched again,
+ * such as the page of a record that was just archived (it would only answer "not found").
+ * Those are marked stale instead, so the next visit fetches fresh.
+ */
+export async function invalidateAfter(
+  client: QueryClient,
+  action: Action,
+  except: readonly (readonly unknown[])[] = [],
+): Promise<void> {
+  const skipped = (key: readonly unknown[]) => except.some((prefix) => startsWith(key, prefix))
+  await Promise.all([
+    ...refreshes[action].map((root) =>
+      client.invalidateQueries({
+        queryKey: queryRoots[root],
+        predicate: (query) => !skipped(query.queryKey),
+      }),
+    ),
+    ...except.map((key) => client.invalidateQueries({ queryKey: key, refetchType: 'none' })),
+  ])
+}

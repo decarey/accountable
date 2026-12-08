@@ -17,6 +17,7 @@ from app.db.bootstrap import ensure_default_user
 from app.db.engine import dispose_engines, get_engine
 from app.db.tables import metadata
 from app.main import app
+from tests.factories import Factory
 
 FIXED_TODAY = date(2026, 12, 8)
 FIXED_NOW = datetime(2026, 12, 8, 12, 0, 0)
@@ -60,3 +61,9 @@ def client(engine: Engine, ctx: RequestContext) -> Iterator[TestClient]:
     app.dependency_overrides[get_context] = lambda: ctx
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture
+def make(engine: Engine, ctx: RequestContext) -> Factory:
+    """Builds records straight in the database: `make.org("Acme")`, `make.contact(org=...)`."""
+    return Factory(engine, ctx)

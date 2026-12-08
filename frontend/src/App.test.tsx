@@ -1,15 +1,20 @@
-import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
+import { renderWithProviders, stubApi } from './test/render'
 
 function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <App />
-    </MemoryRouter>,
-  )
+  return renderWithProviders(<App />, path)
 }
+
+beforeEach(() => {
+  // The organizations screens ask the API; an empty page is enough for these tests.
+  stubApi(() => ({ items: [], total: 0, page: 1, page_size: 25 }))
+})
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 describe('app shell', () => {
   it('[SH1] lists the five sections in order, with Quick add and Search at the bottom', () => {
@@ -34,7 +39,6 @@ describe('app shell', () => {
     ['/contacts', 'Contacts'],
     ['/contacts/4', 'Contact'],
     ['/organizations', 'Organizations'],
-    ['/organizations/4', 'Organization'],
   ])('[SH4] %s shows the %s page', (path, title) => {
     renderAt(path)
     expect(screen.getByRole('heading', { level: 1, name: title })).toBeInTheDocument()

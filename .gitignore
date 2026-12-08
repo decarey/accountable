@@ -20,6 +20,7 @@ pnpm-debug.log*
 
 # Playwright
 test-results/
+test-reports/
 playwright-report/
 playwright/.cache/
 blob-report/

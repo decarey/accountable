@@ -8,6 +8,7 @@ assets
 docs
 data
 test-results
+test-reports
 playwright-report
 uv.lock
 package-lock.json

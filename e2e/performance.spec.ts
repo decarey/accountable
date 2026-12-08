@@ -63,6 +63,14 @@ async function arm(page: Page, event: 'click' | 'pointerup', changed: string) {
   )
 }
 
+/** Keep the measured time in the report, not only the fact that it was under budget. */
+function recordTiming(label: string, ms: number) {
+  test.info().annotations.push({
+    type: 'timing',
+    description: `${label}: ${ms.toFixed(1)} ms (budget ${BUDGET_MS} ms)`,
+  })
+}
+
 async function elapsed(page: Page): Promise<number> {
   await expect
     .poll(() =>
@@ -92,6 +100,7 @@ test('[QB2] logging an activity shows on the timeline at once, while the save is
   )
   await page.getByRole('button', { name: 'Log', exact: true }).click()
   const ms = await elapsed(page)
+  recordTiming('Logging an activity shows on the timeline', ms)
   expect(ms).toBeLessThan(BUDGET_MS)
   // And it really was before the answer: the save is still on its way.
   const list = (await (
@@ -124,7 +133,9 @@ test('[QB2] ticking a follow-up off shows at once, while the save is still out',
   await expect(chip).toBeVisible()
   await arm(page, 'click', `() => document.body.textContent.includes('Follow-up done')`)
   await chip.click()
-  expect(await elapsed(page)).toBeLessThan(BUDGET_MS)
+  const ms = await elapsed(page)
+  recordTiming('Ticking a follow-up shows done', ms)
+  expect(ms).toBeLessThan(BUDGET_MS)
   const stored = (await (await request.get(`/api/contacts/${contact.id}/activities`)).json()) as {
     id: number
     done: boolean
@@ -177,7 +188,9 @@ test.describe('the board', () => {
       `() => document.querySelector('[aria-label="Board totals"]').textContent !== ${JSON.stringify(before)}`,
     )
     await page.mouse.up()
-    expect(await elapsed(page)).toBeLessThan(BUDGET_MS)
+    const ms = await elapsed(page)
+    recordTiming('Dropping a card on Won changes the board', ms)
+    expect(ms).toBeLessThan(BUDGET_MS)
     await expect(card).toHaveCount(0)
     // Still not saved: the move is held for a second.
     const stored = (await (await request.get(`/api/deals/${deal.id}`)).json()) as { stage: string }

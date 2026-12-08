@@ -120,6 +120,17 @@ Each was done by eye in Google Chrome, not only by a test.
 | 9 | Logging in a few seconds inline or from Quick add; responsive; search from anywhere; shortcuts; every empty screen offers a next step; the code is easy to find your way around | `search.spec`, `activities.spec`, `performance.spec`, the empty-state tests in each resource spec, `AGENTS.md` |
 | 10 | Used end to end in a real browser with nothing in the console | The manual checks above and the console guard in every spec |
 
+## Test reports
+
+`npm test` records each run in `test-reports/<date>-<commit>/` (not committed; the 10 newest are kept, about 36 MB each). Open `index.html` in that folder first. `test-reports/latest.txt` holds the path of the newest run.
+
+- `summary.md` and `summary.json`: commit, pass or fail, counts per suite, each step with its time, failures, the slowest Playwright tests, the spec-trace line, and the speed figures the tests measured (the `QB1` API times and the `QB2` on-screen times, in milliseconds).
+- `logs/`: what each step printed, one file per step.
+- `pytest.xml`, `vitest.xml`, `playwright.xml`, `playwright.json`: each runner's own results.
+- `playwright-html/`: Playwright's report. `playwright-artifacts/`: a screenshot of the end of every test, and a trace for any that failed. `screens/`: the review screenshots.
+
+`npm run e2e` on its own still writes only to `test-results/`, which the next run replaces.
+
 ## Seen in a real browser (phase 1)
 
 Chrome, at 1440 by 900 and at the 1100px minimum: Instrument Sans body, Instrument Serif page title, Sea Green current section, Midnight Quick add button, rounded white panels with no outlines, page background `#F0F4F5`, nothing in the console. The not-found page and the record placeholders open.

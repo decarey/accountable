@@ -48,11 +48,15 @@ LISTS = [
 
 @pytest.mark.spec("QB1", "SD2", "T3")
 @pytest.mark.parametrize("path", LISTS)
-def test_a_list_of_thousands_answers_in_under_100_ms(large: TestClient, path: str) -> None:
+def test_a_list_of_thousands_answers_in_under_100_ms(
+    large: TestClient, path: str, record_property: Callable[[str, object], None]
+) -> None:
     response = large.get(path)
     assert response.status_code == 200, response.text
     assert response.json()["total"] > 25 or "page=" not in path
-    assert fastest_of(5, lambda: large.get(path)) < BUDGET_SECONDS, path
+    best = fastest_of(5, lambda: large.get(path))
+    record_property("timing_ms", round(best * 1000, 1))  # shows in the test report
+    assert best < BUDGET_SECONDS, path
 
 
 @pytest.mark.spec("QB1", "SD2")
@@ -64,7 +68,9 @@ def test_the_board_and_the_dashboard_load_fast_with_thousands_of_deals(large: Te
 
 
 @pytest.mark.spec("QB1", "SD2", "A13")
-def test_a_drop_on_a_big_board_saves_in_under_100_ms(large: TestClient) -> None:
+def test_a_drop_on_a_big_board_saves_in_under_100_ms(
+    large: TestClient, record_property: Callable[[str, object], None]
+) -> None:
     board = large.get("/api/pipeline").json()
     by_stage = {c["stage"]: c["deals"] for c in board["columns"]}
     card = by_stage["New"][0]["id"]
@@ -75,4 +81,5 @@ def test_a_drop_on_a_big_board_saves_in_under_100_ms(large: TestClient) -> None:
         response = large.post(f"/api/deals/{card}/move", json={"stage": stage, "before_id": before})
         timings.append(time.perf_counter() - started)
         assert response.status_code == 200, response.text
+    record_property("timing_ms", round(max(timings) * 1000, 1))
     assert max(timings) < BUDGET_SECONDS, timings

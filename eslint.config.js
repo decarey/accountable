@@ -17,6 +17,7 @@ export default tseslint.config(
       'docs/**',
       'data/**',
       '**/test-results/**',
+      'test-reports/**',
       '**/playwright-report/**',
       'frontend/src/api/schema.d.ts',
     ],

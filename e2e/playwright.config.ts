@@ -7,6 +7,10 @@ const WEB_PORT = 5174
 const root = fileURLToPath(new URL('..', import.meta.url))
 const testDatabase = `sqlite:///${root.replaceAll('\\', '/')}data/e2e.db`
 
+// `npm test` sets this to the folder for the run's reports. Run on its own, `npm run e2e` keeps its
+// output in test-results/ and only photographs failures.
+const reportDir = process.env.TEST_REPORT_DIR
+
 export default defineConfig({
   testDir: '.',
   testMatch: '**/*.spec.ts',
@@ -14,13 +18,22 @@ export default defineConfig({
   workers: 1,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
-  reporter: [['list']],
-  outputDir: '../test-results',
+  reporter: reportDir
+    ? [
+        ['list'],
+        ['html', { outputFolder: `${reportDir}/playwright-html`, open: 'never' }],
+        ['junit', { outputFile: `${reportDir}/playwright.xml` }],
+        ['json', { outputFile: `${reportDir}/playwright.json` }],
+      ]
+    : [['list']],
+  outputDir: reportDir ? `${reportDir}/playwright-artifacts` : '../test-results',
   use: {
     baseURL: `http://127.0.0.1:${WEB_PORT}`,
     // The installed Google Chrome, not a downloaded browser.
     channel: 'chrome',
     trace: 'retain-on-failure',
+    // In a recorded run every test leaves a picture of where it ended.
+    screenshot: reportDir ? 'on' : 'only-on-failure',
     viewport: { width: 1440, height: 900 },
   },
   webServer: [

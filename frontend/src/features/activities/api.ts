@@ -78,7 +78,26 @@ export function useUpdateActivity(id: number) {
   return useMutation({
     mutationFn: (changes: ActivityChanges) =>
       apiFetch<Activity>(`/activities/${id}`, { method: 'PATCH', body: changes }),
-    onSuccess: () => invalidateAfter(client, 'activity.saved'),
+    // QB2: ticking a follow-up off, or back on, shows at once on every timeline that holds it. If
+    // the save fails the timelines go back to how they were.
+    onMutate: async (changes) => {
+      const done = changes.done
+      if (done === undefined || done === null) return { snapshots: [] }
+      await client.cancelQueries({ queryKey: activityKeys.all })
+      const snapshots = client.getQueriesData<Activity[]>({ queryKey: activityKeys.all })
+      for (const [key, list] of snapshots) {
+        if (!Array.isArray(list)) continue
+        client.setQueryData<Activity[]>(
+          key,
+          list.map((entry) => (entry.id === id ? { ...entry, done } : entry)),
+        )
+      }
+      return { snapshots }
+    },
+    onError: (_error, _changes, context) => {
+      for (const [key, list] of context?.snapshots ?? []) client.setQueryData(key, list)
+    },
+    onSettled: () => invalidateAfter(client, 'activity.saved'),
   })
 }
 

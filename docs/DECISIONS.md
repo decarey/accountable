@@ -107,6 +107,11 @@ These are the spec's section 9 items. Each takes the as-specced or recommended o
 - `AMB-70` **Esc lets go of the log box.** (`KB3`, `KB6`) The log form on a contact or deal page starts with the cursor in its text box, which would swallow `Q` and `/`. Esc in a text box, with no dialog open, takes the focus out of it, so the shortcuts work again.
 - `AMB-71` **Cmd or Ctrl+K from a field.** (`KB1`, `KB6`) `KB6` ignores single letters while typing. Cmd or Ctrl+K is a chord, so it opens search from inside a field too. `/` and `Q` do not.
 - `AMB-72` **Where the shortcuts live.** (`KB1`, `KB2`) `AppShell` listens for them and holds whether search and Quick add are open. `App.tsx` says what those two are, so the shell imports no feature.
+- `AMB-73` **Mark-done is optimistic.** (`QB2`, `TL3`, `D6`) Ticking a follow-up on a timeline shows done at once on every timeline holding it, and goes back if the save fails. On the dashboard the row fades for a quarter of a second and then saves, so the row reacts straight away and the toast with Undo appears once the server has it.
+- `AMB-74` **Board cards are a list item with a button inside.** (`QB5`, `P7`) The drag library puts `role=button` and a tab stop on the node it is given. On the list item itself that made the list invalid for screen readers (axe, serious), so the library's attributes sit on a `div` inside the `li`.
+- `AMB-75` **How `QB1` and `QB2` were measured.** The 100 ms for lists and board drops (`QB1`) is the API's own time, in process, with about 5,000 of each record (`test_performance.py`); the browser timings with the same data are in `STATUS.md`. The 100 ms for optimistic updates (`QB2`) is measured inside the page, from the click or drop to the screen changing, with the server held for a second (`performance.spec.ts`).
+- `AMB-76` **Links in running text are underlined.** (`QB4`, `QB5`) Axe flags a link that differs from the text around it by colour alone. Links inside a sentence (recent activity) are underlined. Links that stand alone (names in tables, the breadcrumb) keep their plain look.
+- `AMB-77` **Filter choices are each a Tab stop.** (`KB5`, `QB5`) The All, Lead, Qualified rows are buttons with `role=radio`. Each one is reached with Tab and chosen with Enter or Space, which meets `KB5`. Arrow keys inside the row are not added.
 
 ## 3. Conflicts
 

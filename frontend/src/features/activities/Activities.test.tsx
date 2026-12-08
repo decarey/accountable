@@ -304,6 +304,34 @@ describe('timeline entries', () => {
     expect(writes(calls)[0]?.url.pathname).toBe('/api/activities/7')
   })
 
+  it('[QB2] ticking a follow-up shows at once, before the server has answered', async () => {
+    const item = entry(7, { follow_up_date: addDays(todayIso(), 1) })
+    let answer: (value: unknown) => void = () => undefined
+    serve([item], () => new Promise((resolve) => (answer = resolve)))
+    const user = userEvent.setup()
+    renderWithProviders(<TimelinePanel scope={contact} />)
+    await user.click(
+      await screen.findByRole('button', { name: /Follow up Tomorrow.*Mark as done/ }),
+    )
+    // The save has not come back, and the chip already says done.
+    expect(screen.getByRole('button', { name: /Follow-up done.*Mark as not done/ })).toBeVisible()
+    answer({ ...item, done: true })
+  })
+
+  it('[QB2] a follow-up that could not be saved goes back to open', async () => {
+    const item = entry(7, { follow_up_date: addDays(todayIso(), 1) })
+    serve([item], () => jsonResponse(500, { error: { code: 'server', message: 'No', fields: {} } }))
+    const user = userEvent.setup()
+    renderWithProviders(<TimelinePanel scope={contact} />)
+    await user.click(
+      await screen.findByRole('button', { name: /Follow up Tomorrow.*Mark as done/ }),
+    )
+    expect(
+      await screen.findByRole('button', { name: /Follow up Tomorrow.*Mark as done/ }),
+    ).toBeVisible()
+    expect(screen.queryByRole('button', { name: /Follow-up done/ })).toBeNull()
+  })
+
   it('[TL3] Edit opens the entry in place, saves the changes, and Escape cancels', async () => {
     const calls = serve([entry(7, { description: 'Old words', type: 'note' })], () =>
       entry(7, { description: 'New words' }),

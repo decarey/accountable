@@ -184,7 +184,7 @@ export function SearchPalette({
             <Command.List
               aria-busy={!current}
               data-stale={!current}
-              className="max-h-[52vh] overflow-y-auto bg-white px-2 py-2 transition-opacity data-[stale=true]:opacity-60 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[0.74rem] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-midnight-soft [&_[cmdk-group-heading]]:uppercase"
+              className="max-h-[52vh] overflow-y-auto bg-white px-2 py-2 data-[stale=true]:opacity-60 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[0.74rem] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-midnight-soft [&_[cmdk-group-heading]]:uppercase"
             >
               {results ? (
                 <Results results={results} recent={typed === ''} stale={!current} open={jump} />

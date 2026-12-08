@@ -1,6 +1,8 @@
 # Status
 
-**Phases 0 to 9 of 10 are done.** Organizations, contacts and deals work end to end: list, search, sort, paging, add, edit, archive and a detail page, on top of the shell and the sample data. A deal's stage changes in one click. Contact, deal and organization pages have a timeline, and contacts and deals have the inline log form with follow-ups. The pipeline board drags between and within columns and onto Won and Lost. The dashboard shows the figures, charts, follow-ups and recent activity. The build follows `docs/PLAN.md` section 2 in order, with `docs/spec.md` frozen as committed in `ec69874`. Calls where the spec is silent are in `docs/DECISIONS.md`.
+**MVP complete. All 10 phases are done.** Accountable is a small sales CRM that runs on one computer: a dashboard with charts, a pipeline board, deals, contacts and organizations with search, sort, paging and archive, a timeline and follow-ups on every record, Quick add, global search and keyboard shortcuts. The build followed `docs/PLAN.md` section 2 in order, with `docs/spec.md` frozen as committed in `ec69874` (its diff is empty). Calls where the spec is silent are in `docs/DECISIONS.md`.
+
+Proof: `npm test` runs the static checks, 283 pytest, 226 Vitest and 115 Playwright tests in Chrome, and fails unless every one of the 119 spec IDs has a test or a manual entry (`scripts/check-trace.mjs --strict`). The manual checks are below.
 
 ## How to run it
 
@@ -14,7 +16,7 @@ npm run seed       # reset the database to the sample data: shows what it will d
 npm run seed -- --yes     # same without the question
 npm run seed -- --large   # also adds about 5,000 organizations, contacts and deals
 npm run types      # regenerate frontend/src/api/schema.d.ts after changing the API
-npm run trace      # which spec IDs have a test (add --strict at the end of the build)
+npm run trace      # which spec IDs have a test (npm test runs it with --strict)
 ```
 
 The database is `data/accountable.db` (set `DATABASE_URL` to use another). A new database is migrated and filled with the sample data the first time the backend starts; an existing one is never reseeded, so your changes survive a restart. Reset backups sit beside it as `accountable.db.backup-YYYYMMDD-HHMMSS`. Tests use their own ports (8100 and 5174) and their own database file, so a test run can happen while `npm run dev` is up and never touches your data. Only Mac was tried; Windows and Linux are untested.
@@ -83,6 +85,40 @@ The database is `data/accountable.db` (set `DATABASE_URL` to use another). A new
   - Tests added: 7 pytest, 28 Vitest, 11 Playwright.
   - Seen in Chrome: the palette with all three kinds, the Quick add pick and entry steps.
   - Extra readings: `AMB-67` to `AMB-72`. New library: cmdk (PLAN 1.6).
+- Phase 10: polish and verification. Spec IDs delivered: `QB1`, `QB2`, `QB5`, `SH3`, `KB5`, `R9` (by review), and the proof for every other ID.
+  - Optimistic mark-done on timelines (`QB2` names it); the earlier chip waited for the server.
+  - Fixed what axe and the Tab sweep found: the board's list was invalid for screen readers (the drag button sat on the `li`), links inside a sentence were told apart by colour alone, the funnel rows took focus without a ring, and the search list was too pale while it faded.
+  - Tests added: `accessibility.spec.ts` (nothing wider than 1100px, axe with no serious problems on all eight kinds of screen and in the dialogs, the palette and Quick add, Tab reaches every control with a visible ring, a keyboard-only journey), `performance.spec.ts` (logging, ticking a follow-up and dropping a card all answer inside 100 ms with the server held for a second), `test_performance.py` (with about 5,000 of each record every list, the board, search and a drop answer in under 100 ms), `test_persistence.py` (a restart keeps changes and does not reload the sample data), two Vitest for optimistic mark-done.
+  - Strict trace is now part of `npm test`. `R9` is the one manual entry besides `DEC1` to `DEC8` (`scripts/trace-manual.json`).
+  - Extra readings: `AMB-73` to `AMB-77`.
+
+## Manual checks (phase 10, real Chrome)
+
+Each was done by eye in Google Chrome, not only by a test.
+
+- [x] **Every section and action, as a salesperson would.** Dashboard, Pipeline, Deals, Contacts, Organizations and a record page of each kind, with add, edit, archive (with the counts), search, sort, paging, stage change, drag on the board, logging with a follow-up, ticking one off with Undo, Quick add, the search palette. Covered by the Playwright specs, which run in real Chrome, and a walk by hand.
+- [x] **Each screen against the brand skill.** Instrument Serif page titles, Instrument Sans text, JetBrains Mono for keys and code, Sea Green primary, Midnight ink, white panels with no outline and no single-edge border, money always with `$`. Screens read: dashboard (with and without the banner, and empty), pipeline (board, a card held, empty), deals, contacts, organizations, a deal, a contact and an organization page (with and without data), the add and archive dialogs, search, Quick add, not found. The small departure for contrast is `AMB-39`; the chart colours are `AMB-62`.
+- [x] **Tone (`R9`).** The copy on every screen, toast, empty state and error was read: plain business English, short sentences, no exclamation marks, no "oops". Server messages such as "Please fix the marked fields." are the longest.
+- [x] **Chart quality and motion.** Charts draw in, bars and the line have a hover card with both numbers, the funnel shows deals and share on hover or focus, panels rise in one after another, dialogs and toasts ease in, a card lifts as it is dragged and the drop zones slide up, a ticked follow-up fades. All of it is switched off for people who ask for less motion.
+- [x] **The console is empty on every screen.** The Playwright fixture fails any test on a console error or warning, an uncaught error or a request that leaves this computer, and every spec uses it. The hand walks (including the clean copy and the 5,000-record data set) printed none.
+- [x] **The daily loop.** On a contact or deal page: pick the type if it is not already the last one, type a line, click a follow-up preset, click Log. That is two clicks after the typing, or the keyboard alone with Ctrl or Cmd+Enter. From any screen: `Q`, Enter on the contact, a line, a preset, Ctrl or Cmd+Enter. The entry shows before the server answers (measured inside the page under 100 ms with the server held for a second).
+- [x] **A clean copy with only the documented commands.** A fresh copy of the tracked files, no `node_modules`, no database: `npm install` then `npm run dev` had the API and the app up in 4 seconds, created and filled the database, and the app landed on the dashboard with the welcome banner and sample data on the pipeline (27 cards), deals, contacts and organizations (25 rows each), with nothing in the console.
+- [x] **A few thousand records.** `npm run seed -- --large` gives 5,045 deals, 5,060 contacts and 5,025 organizations. In Chrome against that data, a table sort took 28 to 95 ms, a page change 65 to 77 ms and a stage filter 65 ms. A typed search took 290 ms from the first key, which includes the typing and the short pause before it is sent. The board (3,369 open deals) and the dashboard loaded with no console messages.
+
+## The ten success criteria (`docs/intent.md`)
+
+| # | Criterion | Shown by |
+| --- | --- | --- |
+| 1 | One command starts it and it lands on the dashboard with sample data | The clean-copy check above; `test_seed`, `test_migrations` |
+| 2 | Add, search, sort, edit and delete on the three tables; changes survive a refresh and a restart; delete says how many go with it and hides, not erases; reset asks, backs up and restores; bad input and duplicates are refused; thousands of rows stay quick | `organizations`, `contacts`, `deals` specs; `test_archive`, `test_reset`, `test_persistence`, `test_performance`; the 5,000-record timings above |
+| 3 | Contacts filter by status; a record page shows what it is linked to | `contacts.spec`, `organizations.spec`, `deals.spec` |
+| 4 | Dragging changes stage and probability; the place stays after a refresh; totals change at once; Won and Lost take a card off the board and the dashboard follows; add into a column; late cards stand out | `pipeline.spec`, `test_pipeline`, `dashboard.spec` (a deal marked won changes the figures) |
+| 5 | Activities and follow-ups on the timeline, newest first, with a line for each stage change; follow-ups on the dashboard until done | `activities.spec`, `test_activities`, `dashboard.spec` |
+| 6 | Dashboard figures match the data and follow a win or a new follow-up | `test_dashboard` (checked against values worked out from the raw rows), `dashboard.spec` |
+| 7 | Sharp and on brand; dashboard with a line chart, a bar chart and a pipeline visual | The brand review above; `dashboard.spec`; screenshots in `test-results/screens/` |
+| 8 | A base for several users: owner and times on every record; deleted records kept and flagged | `test_schema`, `test_context`, `test_archive` |
+| 9 | Logging in a few seconds inline or from Quick add; responsive; search from anywhere; shortcuts; every empty screen offers a next step; the code is easy to find your way around | `search.spec`, `activities.spec`, `performance.spec`, the empty-state tests in each resource spec, `AGENTS.md` |
+| 10 | Used end to end in a real browser with nothing in the console | The manual checks above and the console guard in every spec |
 
 ## Seen in a real browser (phase 1)
 
@@ -93,7 +129,7 @@ Chrome, at 1440 by 900 and at the 1100px minimum: Instrument Sans body, Instrume
 - Node 26, npm 11, uv 0.13, Python 3.12 (pinned in `.python-version`), Chrome installed at `/Applications`.
 - TypeScript 5.9 (see `AMB-38`), React 19, Vite 8, Vitest 5, ESLint 10, Tailwind 4, Playwright 1.65.
 - Small brand departure, see `AMB-39`: Cerulean and Raspberry fail contrast with white text at small sizes, so chips and small coloured text use darker shades.
-- The shell's Quick add and Search buttons do nothing until phase 9. Section pages say they are not built yet.
+- Pipeline cards, the funnel rows and every control are reachable by Tab; the filters are one Tab stop per choice (`AMB-77`).
 
 ## Blocked
 
@@ -105,4 +141,4 @@ Ideas outside the spec go in `docs/DECISIONS.md` under "Spec gaps and suggested 
 
 ## Next
 
-Phase 10: polish and verification.
+Nothing is planned. Ideas outside the spec, and the nine suggested spec changes, are in `docs/DECISIONS.md`.

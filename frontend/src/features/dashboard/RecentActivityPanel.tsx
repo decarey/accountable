@@ -32,7 +32,10 @@ function Entry({ entry }: { entry: Activity }) {
           {owner ? (
             <>
               {' · '}
-              <Link to={owner.to} className="text-cerulean-deep hover:underline">
+              <Link
+                to={owner.to}
+                className="text-cerulean-deep underline underline-offset-2 hover:decoration-2"
+              >
                 {owner.name}
               </Link>
             </>

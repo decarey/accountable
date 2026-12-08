@@ -39,22 +39,27 @@ function SortableCard({ deal }: { deal: Card }) {
   }
 
   return (
+    // The list item stays a plain list item; the button the drag library describes is inside it.
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      {...attributes}
-      {...listeners}
-      onClick={open}
-      onKeyDown={(event: KeyboardEvent) => {
-        // Space picks the card up (dnd-kit). Enter opens the deal.
-        if (event.key === 'Enter') {
-          event.preventDefault()
-          open()
-        } else listeners?.onKeyDown?.(event)
-      }}
-      className="touch-none list-none rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cerulean"
+      className="list-none"
     >
-      <DealCardView deal={deal} placeholder={isDragging} />
+      <div
+        {...attributes}
+        {...listeners}
+        onClick={open}
+        onKeyDown={(event: KeyboardEvent) => {
+          // Space picks the card up (dnd-kit). Enter opens the deal.
+          if (event.key === 'Enter') {
+            event.preventDefault()
+            open()
+          } else listeners?.onKeyDown?.(event)
+        }}
+        className="touch-none rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cerulean"
+      >
+        <DealCardView deal={deal} placeholder={isDragging} />
+      </div>
     </li>
   )
 }

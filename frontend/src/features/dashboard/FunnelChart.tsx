@@ -41,7 +41,7 @@ export function FunnelChart({ bands }: { bands: Band[] }) {
                 key={band.stage}
                 tabIndex={0}
                 aria-label={`${band.stage}: ${formatMoney(band.value_cents)}, ${plural(band.count, 'deal')}`}
-                className="group relative grid grid-cols-[6.5rem_1fr_6.5rem] items-center gap-3 rounded-control py-1.5 outline-none focus-visible:bg-page hover:bg-page"
+                className="group relative grid grid-cols-[6.5rem_1fr_6.5rem] items-center gap-3 rounded-control py-1.5 hover:bg-page focus-visible:bg-page"
               >
                 <span className="text-[0.9rem] font-medium">{band.stage}</span>
                 <span className="flex justify-center">

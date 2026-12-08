@@ -294,6 +294,14 @@ def list_follow_ups(
     return FollowUps(items=[_to_read(row, ctx) for row in rows], total=int(total))
 
 
+def recent_activity(
+    connection: Connection, ctx: RequestContext, limit: int = 10
+) -> list[ActivityRead]:
+    """D7, AMB-22: the latest entries across everything, user and stage moves, newest first."""
+    rows = connection.execute(_newest_first(_select_read()).limit(limit)).all()
+    return [_to_read(row, ctx) for row in rows]
+
+
 def record_stage_change(
     connection: Connection, ctx: RequestContext, deal_id: int, from_stage: str, to_stage: str
 ) -> None:

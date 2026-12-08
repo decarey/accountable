@@ -89,3 +89,13 @@ export function useArchiveActivity() {
     onSuccess: () => invalidateAfter(client, 'activity.saved'),
   })
 }
+
+/** D6: tick a follow-up off, or put it back (Undo). The id comes with the call, so a list can share one. */
+export function useSetFollowUpDone() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, done }: { id: number; done: boolean }) =>
+      apiFetch<Activity>(`/activities/${id}`, { method: 'PATCH', body: { done } }),
+    onSuccess: () => invalidateAfter(client, 'activity.saved'),
+  })
+}

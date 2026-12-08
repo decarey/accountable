@@ -1,6 +1,12 @@
 export { TimelinePanel } from './TimelinePanel'
 export { ActivityFields, submitOnShortcut } from './ActivityFields'
 export { FollowUpChip } from './FollowUpChip'
-export { useFollowUps, useCreateActivity, useUpdateActivity, type Activity } from './api'
+export {
+  useFollowUps,
+  useCreateActivity,
+  useUpdateActivity,
+  useSetFollowUpDone,
+  type Activity,
+} from './api'
 export { blankDraft, bodyOf, descriptionError, useActivityDraft, type ActivityDraft } from './draft'
-export { rememberType } from './type'
+export { isActivityType, rememberType, typeIcon, typeLabel } from './type'

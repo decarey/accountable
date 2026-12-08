@@ -347,6 +347,15 @@ def move_deal(
     _place(connection, ctx, deal_id, to_stage, before_id)
 
 
+def late_count(connection: Connection, ctx: RequestContext) -> int:
+    """D2, R4: how many open deals are running late."""
+    return int(
+        connection.execute(
+            select(func.count()).select_from(deals).where(active(deals), _late(ctx.today))
+        ).scalar_one()
+    )
+
+
 def open_deals(connection: Connection, ctx: RequestContext) -> list[DealRead]:
     """Every open deal, in stage order and then board order (A12)."""
     rows = connection.execute(

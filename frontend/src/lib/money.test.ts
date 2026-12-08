@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { centsToInput, dollarsToCents, formatMoney, formatMoneyCompact } from './money'
+import {
+  centsToInput,
+  dollarsToCents,
+  formatMoney,
+  formatMoneyAxis,
+  formatMoneyCompact,
+} from './money'
 
 describe('money', () => {
   it('[R1] shows whole dollars with a $ and separators', () => {
@@ -57,5 +63,17 @@ describe('money', () => {
     for (const cents of [0, 5, 100, 1_250_050, 1_250_000]) {
       expect(dollarsToCents(centsToInput(cents))).toBe(cents)
     }
+  })
+})
+
+describe('formatMoneyAxis', () => {
+  it('[D3] keeps axis labels short', () => {
+    expect(formatMoneyAxis(0)).toBe('$0')
+    expect(formatMoneyAxis(85_000)).toBe('$850')
+    expect(formatMoneyAxis(1_200_000)).toBe('$12k')
+    expect(formatMoneyAxis(1_250_000)).toBe('$12.5k')
+    expect(formatMoneyAxis(15_000_000)).toBe('$150k')
+    expect(formatMoneyAxis(120_000_000)).toBe('$1.2m')
+    expect(formatMoneyAxis(-1_200_000)).toBe('-$12k')
   })
 })

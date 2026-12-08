@@ -31,6 +31,15 @@ export function formatMoneyCompact(cents: number): string {
   return `${sign}US$${trimmed(dollars / 1_000_000)}m`
 }
 
+/** `$0`, `$850`, `$12k`, `$1.2m`: one style for a chart axis, where there is no room for cents. */
+export function formatMoneyAxis(cents: number): string {
+  const dollars = Math.abs(cents) / 100
+  const sign = cents < 0 ? '-' : ''
+  if (dollars < 1000) return `${sign}$${Math.round(dollars)}`
+  if (dollars < 1_000_000) return `${sign}$${trimmed(Math.round(dollars / 100) / 10)}k`
+  return `${sign}$${trimmed(Math.round(dollars / 100_000) / 10)}m`
+}
+
 /**
  * Turn what someone typed into cents: `12,500`, `$12500.50` and `12 500` all work. Returns null when
  * it is not a money amount, so the form can say so.

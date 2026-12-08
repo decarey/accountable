@@ -1,6 +1,6 @@
 # Status
 
-**Phases 0 to 7 of 10 are done.** Organizations, contacts and deals work end to end: list, search, sort, paging, add, edit, archive and a detail page, on top of the shell and the sample data. A deal's stage changes in one click. Contact, deal and organization pages have a timeline, and contacts and deals have the inline log form with follow-ups. The pipeline board drags between and within columns and onto Won and Lost. The Dashboard is still a placeholder. The build follows `docs/PLAN.md` section 2 in order, with `docs/spec.md` frozen as committed in `ec69874`. Calls where the spec is silent are in `docs/DECISIONS.md`.
+**Phases 0 to 8 of 10 are done.** Organizations, contacts and deals work end to end: list, search, sort, paging, add, edit, archive and a detail page, on top of the shell and the sample data. A deal's stage changes in one click. Contact, deal and organization pages have a timeline, and contacts and deals have the inline log form with follow-ups. The pipeline board drags between and within columns and onto Won and Lost. The dashboard shows the figures, charts, follow-ups and recent activity. The build follows `docs/PLAN.md` section 2 in order, with `docs/spec.md` frozen as committed in `ec69874`. Calls where the spec is silent are in `docs/DECISIONS.md`.
 
 ## How to run it
 
@@ -71,6 +71,12 @@ The database is `data/accountable.db` (set `DATABASE_URL` to use another). A new
   - Tests added: 16 pytest, 18 Vitest, 15 Playwright (real pointer drags and keyboard drags, run three times in a row without a failure).
   - Seen in Chrome: the board, a card held with the zones showing, an empty board, and the deals list after a drag. Screenshots go to `test-results/screens/`.
   - Extra readings: `AMB-57` to `AMB-60`. New library: `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities` (named in PLAN section 1.6).
+- Phase 8: dashboard. Spec IDs delivered: `D1` to `D8`, `A14`, `A16`.
+  - Backend: `GET /dashboard` (figures, 12 months won, funnel, stage totals, first 10 follow-ups with the total, 10 recent entries) in `services/dashboard.py`, which reuses the board totals, `activities` and `deals` instead of recomputing them. `GET` and `PATCH /settings` for `welcome_dismissed`.
+  - Frontend: `features/dashboard/`. Recharts for Won by month (bars and a line) and Pipeline by stage (stacked bars, expected revenue labelled), a plain funnel, follow-ups you can tick off with Undo and expand with See all, recent activity, the welcome banner, skeletons, an error with a retry, and an empty state for each panel. Every chart has a table of its numbers for screen readers.
+  - Tests added: 10 pytest (the sample-data figures are checked against values worked out from the raw rows), 17 Vitest, 13 Playwright.
+  - Seen in Chrome: the full dashboard, dismissed, and with no data. Screenshots go to `test-results/screens/`.
+  - Extra readings: `AMB-61` to `AMB-66`. New library: Recharts (PLAN 1.6).
 
 ## Seen in a real browser (phase 1)
 
@@ -93,4 +99,4 @@ Ideas outside the spec go in `docs/DECISIONS.md` under "Spec gaps and suggested 
 
 ## Next
 
-Phase 8: the dashboard.
+Phase 9: quick-add, search and the keyboard shortcuts.

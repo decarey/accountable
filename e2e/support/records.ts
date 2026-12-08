@@ -12,6 +12,15 @@ export function unique(label: string): string {
   return `${label} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
 }
 
+/** Mirrors how the app shows money: whole dollars have no cents. */
+export function money(cents: number): string {
+  const dollars = cents / 100
+  return `$${dollars.toLocaleString('en-US', {
+    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+    maximumFractionDigits: cents % 100 === 0 ? 0 : 2,
+  })}`
+}
+
 /** A local date `days` from today, as `YYYY-MM-DD`. */
 export function dayOffset(days: number): string {
   const date = new Date()

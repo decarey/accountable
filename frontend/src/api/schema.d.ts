@@ -337,6 +337,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Dashboard */
+        get: operations["get_dashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Settings */
+        patch: operations["update_settings"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -514,6 +549,22 @@ export interface components {
             organization_id?: number | null;
         };
         /**
+         * DashboardRead
+         * @description A14: every dashboard figure and series in one response.
+         */
+        DashboardRead: {
+            figures: components["schemas"]["Figures"];
+            /** Won By Month */
+            won_by_month: components["schemas"]["MonthWon"][];
+            /** Funnel */
+            funnel: components["schemas"]["FunnelBand"][];
+            /** By Stage */
+            by_stage: components["schemas"]["StageTotal"][];
+            follow_ups: components["schemas"]["FollowUps"];
+            /** Recent Activity */
+            recent_activity: components["schemas"]["ActivityRead"][];
+        };
+        /**
          * DealCreate
          * @description Only the shape is checked here. The rules and messages live in the service (F-DEAL1 to 7).
          */
@@ -587,6 +638,16 @@ export interface components {
             /** Close Date */
             close_date?: string | null;
         };
+        /** Figures */
+        Figures: {
+            /** Open Value Cents */
+            open_value_cents: number;
+            /** Expected Revenue Cents */
+            expected_revenue_cents: number;
+            won_this_month: components["schemas"]["WonThisMonth"];
+            /** Late Count */
+            late_count: number;
+        };
         /**
          * FollowUps
          * @description A11: open follow-ups, oldest date first, and how many there are in all.
@@ -597,10 +658,28 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** FunnelBand */
+        FunnelBand: {
+            /** Stage */
+            stage: string;
+            /** Count */
+            count: number;
+            /** Value Cents */
+            value_cents: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** MonthWon */
+        MonthWon: {
+            /** Month */
+            month: string;
+            /** Count */
+            count: number;
+            /** Value Cents */
+            value_cents: number;
         };
         /**
          * MoveDeal
@@ -738,6 +817,27 @@ export interface components {
             /** Expected Revenue Cents */
             expected_revenue_cents: number;
         };
+        /** SettingsRead */
+        SettingsRead: {
+            /** Welcome Dismissed */
+            welcome_dismissed: boolean;
+        };
+        /** SettingsUpdate */
+        SettingsUpdate: {
+            /** Welcome Dismissed */
+            welcome_dismissed?: boolean | null;
+        };
+        /** StageTotal */
+        StageTotal: {
+            /** Stage */
+            stage: string;
+            /** Count */
+            count: number;
+            /** Value Cents */
+            value_cents: number;
+            /** Expected Revenue Cents */
+            expected_revenue_cents: number;
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -750,6 +850,13 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** WonThisMonth */
+        WonThisMonth: {
+            /** Count */
+            count: number;
+            /** Value Cents */
+            value_cents: number;
         };
     };
     responses: never;
@@ -1661,6 +1768,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PipelineRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_dashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardRead"];
+                };
+            };
+        };
+    };
+    get_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsRead"];
+                };
+            };
+        };
+    };
+    update_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsRead"];
                 };
             };
             /** @description Validation Error */

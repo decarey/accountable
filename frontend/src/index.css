@@ -1,0 +1,33 @@
+@import 'tailwindcss';
+@import './theme/theme.css';
+
+@layer base {
+  html {
+    background: var(--color-page);
+    color: var(--color-midnight);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    /* SH3: laptop and desktop only, 1100px minimum */
+    min-width: 1100px;
+  }
+  body {
+    margin: 0;
+    min-height: 100vh;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-midnight);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--color-sea-green);
+    color: var(--color-midnight);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

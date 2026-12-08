@@ -1,0 +1,39 @@
+/*
+ * Brand tokens. This file is the single source: Tailwind reads it, and the
+ * contrast test parses it. Hex values come from the brand skill; the "-ink" and
+ * "-deep" shades are the darker versions used for small text and chips (AMB-39).
+ */
+@theme {
+  /* Brand colours */
+  --color-sea-green: #06d6a0;
+  --color-marigold: #ffc145;
+  --color-coral: #f78c6b;
+  --color-cerulean: #118ab2;
+  --color-raspberry: #ef476f;
+  --color-midnight: #073b4c;
+  --color-sea-mist: #cdd8db;
+
+  /* Darker shades for small text and chip fills on light surfaces (AA, 4.5:1) */
+  --color-sea-green-ink: #037c5d;
+  --color-marigold-ink: #8a6825;
+  --color-coral-ink: #a15b46;
+  --color-cerulean-deep: #0f7799;
+  --color-raspberry-deep: #c43a5b;
+
+  /* Surfaces */
+  --color-page: #f0f4f5;
+  --color-panel: #ffffff;
+
+  /* Quieter ink for secondary text: Midnight at reduced strength that still passes AA */
+  --color-midnight-soft: #476470;
+
+  --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --radius-panel: 1.25rem;
+  --radius-control: 0.75rem;
+
+  --shadow-panel: 0 1px 2px rgb(7 59 76 / 0.04), 0 8px 24px -12px rgb(7 59 76 / 0.1);
+  --shadow-lift: 0 2px 4px rgb(7 59 76 / 0.06), 0 16px 32px -16px rgb(7 59 76 / 0.22);
+}

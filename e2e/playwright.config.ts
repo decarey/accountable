@@ -1,0 +1,44 @@
+import { defineConfig } from '@playwright/test'
+import { fileURLToPath } from 'node:url'
+
+// Test-only ports and database, so a test run can sit beside `npm run dev` and never touches its data (AMB-37).
+const API_PORT = 8100
+const WEB_PORT = 5174
+const root = fileURLToPath(new URL('..', import.meta.url))
+const testDatabase = `sqlite:///${root.replaceAll('\\', '/')}data/e2e.db`
+
+export default defineConfig({
+  testDir: '.',
+  testMatch: '**/*.spec.ts',
+  // One worker: the specs share one freshly reset database.
+  workers: 1,
+  fullyParallel: false,
+  forbidOnly: !!process.env.CI,
+  reporter: [['list']],
+  outputDir: '../test-results',
+  use: {
+    baseURL: `http://127.0.0.1:${WEB_PORT}`,
+    // The installed Google Chrome, not a downloaded browser.
+    channel: 'chrome',
+    trace: 'retain-on-failure',
+    viewport: { width: 1440, height: 900 },
+  },
+  webServer: [
+    {
+      command: `uv run uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port ${API_PORT}`,
+      cwd: root,
+      url: `http://127.0.0.1:${API_PORT}/api/health`,
+      env: { DATABASE_URL: testDatabase },
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+    {
+      command: 'npm run dev --workspace frontend',
+      cwd: root,
+      url: `http://127.0.0.1:${WEB_PORT}`,
+      env: { API_PORT: String(API_PORT), WEB_PORT: String(WEB_PORT) },
+      reuseExistingServer: false,
+      timeout: 60_000,
+    },
+  ],
+})

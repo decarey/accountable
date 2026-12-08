@@ -14,7 +14,7 @@ Update `docs/STATUS.md` when you finish a piece of work
 
 ## How the code is laid out
 
-This is the target layout from `docs/PLAN.md` section 1.0. No code exists yet, so correct this section as soon as the real code differs from it.
+This is the target layout from `docs/PLAN.md` section 1.0. Phase 1 is built; correct this section as soon as the real code differs from it. So far the differences are: `backend/app/routers/health.py` exists, `scripts/` also holds `run-steps.mjs` and `trace-manual.json`, `frontend/src/theme/theme.css` holds the brand tokens (Tailwind 4 has no config file), `frontend/src/test/setup.ts` is the Vitest setup, and `e2e/playwright.config.ts` and `e2e/fixtures.ts` are in place. The sections below the layout are unchanged.
 
 ```
 backend/app/

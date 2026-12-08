@@ -1,6 +1,6 @@
 # Status
 
-**Phases 0 to 3 of 10 are done.** Organizations work end to end: list, search, sort, paging, add, edit, archive and a detail page, on top of the shell and the sample data. Contacts, Deals, Pipeline and Dashboard are still placeholders. The build follows `docs/PLAN.md` section 2 in order, with `docs/spec.md` frozen as committed in `ec69874`. Calls where the spec is silent are in `docs/DECISIONS.md`.
+**Phases 0 to 4 of 10 are done.** Organizations and contacts work end to end: list, search, sort, paging, add, edit, archive and a detail page, on top of the shell and the sample data. The organization page lists its contacts. Deals, Pipeline and Dashboard are still placeholders. The build follows `docs/PLAN.md` section 2 in order, with `docs/spec.md` frozen as committed in `ec69874`. Calls where the spec is silent are in `docs/DECISIONS.md`.
 
 ## How to run it
 
@@ -46,6 +46,13 @@ The database is `data/accountable.db` (set `DATABASE_URL` to use another). A new
   - Seen in Chrome at 1440 by 900: the list, the archive dialog with the cascade counts, and the organization page. Screenshots are written to `test-results/screens/` by the Playwright run.
   - Extra endpoint and other readings: `AMB-44` to `AMB-48`.
 
+- Phase 4: contacts. Spec IDs delivered: `TC2`, `F-CON1` to `F-CON6`, `C1`, `T10` (status chips); `A2` to `A7`, `F-GEN2` and `O1` extended to contacts.
+  - Backend: `/api/contacts` with search over name, email, phone, job title and organization name, the status filter, sorting on every column, the email rule (shape, case-insensitive duplicate among active contacts, empty never conflicts), phone and status rules, and the organization check. The archive cascade already covered a contact's activities.
+  - Frontend: `features/contacts/` (list with the status filter, form dialog, archive dialog, contact page, status chips, and `ContactsPanel` for the organization page). New shared pieces: `SearchSelect` (a combobox that searches the server), `SegmentedFilter`, a compact table mode, and a local-state table hook so two tables on one page do not share the URL. `api/lookups.ts` feeds selects without one feature importing another.
+  - Tests added: 37 pytest, 19 Vitest, 14 Playwright, covering every ID above. `[T10]` stage chips arrive with deals in phase 5.
+  - Seen in Chrome at 1440 by 900: the contacts list (all columns fit, long organization names wrap, emails are cut with the full address on hover), the contact page and the organization page with its contacts panel. Screenshots go to `test-results/screens/`.
+  - Extra reading: `AMB-49` (an `organization_id` filter on the contacts list).
+
 ## Seen in a real browser (phase 1)
 
 Chrome, at 1440 by 900 and at the 1100px minimum: Instrument Sans body, Instrument Serif page title, Sea Green current section, Midnight Quick add button, rounded white panels with no outlines, page background `#F0F4F5`, nothing in the console. The not-found page and the record placeholders open.
@@ -67,4 +74,4 @@ Ideas outside the spec go in `docs/DECISIONS.md` under "Spec gaps and suggested 
 
 ## Next
 
-Phase 4: contacts. The same pattern as organizations, plus the status filter, the email duplicate rule, the organization select, the contact page and the contact panel on the organization page.
+Phase 5: deals and the stage rule. The deals list with the stage filter, late marker and expected revenue, the deal form with probability prefill, `change_stage()` and stage history, the deal page, and the deal panels on the organization and contact pages.

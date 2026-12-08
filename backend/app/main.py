@@ -12,7 +12,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.db.bootstrap import ensure_database
 from app.errors import Duplicate, Invalid, NotFound
-from app.routers import health, organizations
+from app.routers import contacts, health, organizations
 
 
 @asynccontextmanager
@@ -25,6 +25,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 api = APIRouter(prefix="/api")
 api.include_router(health.router)
 api.include_router(organizations.router)
+api.include_router(contacts.router)
 
 
 def _operation_id(route: APIRoute) -> str:

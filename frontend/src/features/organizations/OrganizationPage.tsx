@@ -8,6 +8,7 @@ import { EditIcon, ExternalLinkIcon, TrashIcon } from '../../components/icons'
 import { Panel } from '../../components/Panel'
 import { Skeleton } from '../../components/Skeleton'
 import { routes } from '../../lib/routes'
+import { ContactsPanel } from '../contacts'
 import { type Organization, useOrganization } from './api'
 import { ArchiveOrganizationDialog } from './ArchiveOrganizationDialog'
 import { OrganizationFormDialog } from './OrganizationFormDialog'
@@ -96,12 +97,7 @@ export function OrganizationPage() {
             <p className="text-midnight-soft">No notes yet.</p>
           )}
         </Panel>
-        <Panel aria-labelledby="contacts-heading">
-          <h2 id="contacts-heading" className="mb-2 text-[1.05rem] font-semibold">
-            Contacts
-          </h2>
-          <p className="text-midnight-soft">No contacts yet.</p>
-        </Panel>
+        <ContactsPanel organization={{ id: organization.id, name: organization.name }} />
         <Panel aria-labelledby="deals-heading">
           <h2 id="deals-heading" className="mb-2 text-[1.05rem] font-semibold">
             Deals

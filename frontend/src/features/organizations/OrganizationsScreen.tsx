@@ -20,7 +20,7 @@ const columns: ColumnDef<Organization, unknown>[] = [
   {
     id: 'name',
     header: 'Name',
-    meta: { sortKey: 'name', wrap: true },
+    meta: { sortKey: 'name', wrap: true, className: 'max-w-xs' },
     cell: ({ row }) => (
       <Link
         to={routes.organization(row.original.id)}

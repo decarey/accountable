@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 export type SortOrder = 'asc' | 'desc'
@@ -8,10 +8,11 @@ export type TableParams = {
   sort: string
   order: SortOrder
   page: number
-  /** True when the sort is the one in the URL rather than the default. */
-  sortIsExplicit: boolean
+  /** The status or stage chosen above the table. Empty means all. */
+  filter: string
   setQuery: (q: string) => void
   setPage: (page: number) => void
+  setFilter: (value: string) => void
   /** T2: ascending, then descending, then back to the default. */
   cycleSort: (column: string) => void
   clearSearch: () => void
@@ -19,61 +20,114 @@ export type TableParams = {
 
 export type TableDefaults = { sort: string; order: SortOrder }
 
-/** T1, T2 and T3: search, sort and page live in the URL, so a refresh or a shared link keeps them. */
-export function useTableParams(defaults: TableDefaults): TableParams {
+/** The raw state of a table: what is in the URL, or in memory for tables inside a page. */
+type TableState = {
+  q: string
+  sort: string | null
+  order: string | null
+  page: number
+  filter: string
+}
+
+type Changes = Partial<Record<keyof TableState, string | number | null>>
+
+/** The next state when a heading is clicked (T2, AMB-45). */
+function sortChange(state: TableState, defaults: TableDefaults, column: string): Changes {
+  const explicit = state.sort !== null
+  const sort = state.sort ?? defaults.sort
+  const order = explicit ? (state.order === 'desc' ? 'desc' : 'asc') : defaults.order
+  if (!explicit && column === defaults.sort) {
+    // The default column already shows its default direction, so the first click flips it.
+    return { sort: column, order: defaults.order === 'asc' ? 'desc' : 'asc', page: null }
+  }
+  if (sort !== column) return { sort: column, order: 'asc', page: null }
+  if (order === 'asc') return { sort: column, order: 'desc', page: null }
+  return { sort: null, order: null, page: null }
+}
+
+function build(
+  state: TableState,
+  defaults: TableDefaults,
+  apply: (changes: Changes, replace?: boolean) => void,
+): TableParams {
+  const order: SortOrder = state.sort ? (state.order === 'desc' ? 'desc' : 'asc') : defaults.order
+  return {
+    q: state.q,
+    sort: state.sort ?? defaults.sort,
+    order,
+    page: state.page,
+    filter: state.filter,
+    setQuery: (value) => apply({ q: value.trim() === '' ? null : value, page: null }, true),
+    setPage: (value) => apply({ page: value <= 1 ? null : value }),
+    setFilter: (value) => apply({ filter: value === '' ? null : value, page: null }),
+    clearSearch: () => apply({ q: null, page: null }),
+    cycleSort: (column) => apply(sortChange(state, defaults, column)),
+  }
+}
+
+/** T1 to T3: search, sort, page and filter live in the URL, so a refresh or a shared link keeps them. */
+export function useTableParams(defaults: TableDefaults, filterName = 'status'): TableParams {
   const [search, setSearch] = useSearchParams()
-
-  const q = search.get('q') ?? ''
-  const rawSort = search.get('sort')
-  const rawOrder = search.get('order')
-  const sortIsExplicit = rawSort !== null
-  const sort = rawSort ?? defaults.sort
-  const order: SortOrder = rawSort ? (rawOrder === 'desc' ? 'desc' : 'asc') : defaults.order
   const rawPage = Number(search.get('page') ?? '1')
+  const q = search.get('q') ?? ''
+  const sort = search.get('sort')
+  const order = search.get('order')
   const page = Number.isInteger(rawPage) && rawPage >= 1 ? rawPage : 1
+  const filter = search.get(filterName) ?? ''
 
-  const update = useCallback(
-    (changes: Record<string, string | null>, replace = false) => {
+  const apply = useCallback(
+    (changes: Changes, replace = false) => {
       setSearch(
         (current) => {
           const next = new URLSearchParams(current)
           for (const [key, value] of Object.entries(changes)) {
-            if (value === null || value === '') next.delete(key)
-            else next.set(key, value)
+            const name = key === 'filter' ? filterName : key
+            if (value === null || value === undefined || value === '') next.delete(name)
+            else next.set(name, String(value))
           }
           return next
         },
         { replace },
       )
     },
-    [setSearch],
+    [setSearch, filterName],
   )
 
+  const { sort: defaultSort, order: defaultOrder } = defaults
   return useMemo(
-    () => ({
-      q,
-      sort,
-      order,
-      page,
-      sortIsExplicit,
-      setQuery: (value: string) =>
-        update({ q: value.trim() === '' ? null : value, page: null }, true),
-      setPage: (value: number) => update({ page: value <= 1 ? null : String(value) }),
-      clearSearch: () => update({ q: null, page: null }),
-      cycleSort: (column: string) => {
-        if (!sortIsExplicit && column === defaults.sort) {
-          // The default column already shows its default direction, so the first click flips it.
-          const flipped = defaults.order === 'asc' ? 'desc' : 'asc'
-          update({ sort: column, order: flipped, page: null })
-        } else if (sort !== column) {
-          update({ sort: column, order: 'asc', page: null })
-        } else if (order === 'asc') {
-          update({ sort: column, order: 'desc', page: null })
-        } else {
-          update({ sort: null, order: null, page: null })
-        }
-      },
-    }),
-    [q, sort, order, page, sortIsExplicit, update, defaults.sort, defaults.order],
+    () =>
+      build({ q, sort, order, page, filter }, { sort: defaultSort, order: defaultOrder }, apply),
+    [q, sort, order, page, filter, defaultSort, defaultOrder, apply],
+  )
+}
+
+/**
+ * The same, kept in memory. For tables inside a record page (AMB-29), so two of them on one page
+ * do not fight over the URL.
+ */
+export function useLocalTableParams(defaults: TableDefaults): TableParams {
+  const [state, setState] = useState<TableState>({
+    q: '',
+    sort: null,
+    order: null,
+    page: 1,
+    filter: '',
+  })
+  const apply = useCallback((changes: Changes) => {
+    setState((current) => {
+      const next = { ...current }
+      for (const [key, value] of Object.entries(changes)) {
+        const empty = value === null || value === undefined || value === ''
+        if (key === 'page') next.page = empty ? 1 : Number(value)
+        else if (key === 'sort' || key === 'order') next[key] = empty ? null : String(value)
+        else next[key as 'q' | 'filter'] = empty ? '' : String(value)
+      }
+      return next
+    })
+  }, [])
+  const { sort: defaultSort, order: defaultOrder } = defaults
+  return useMemo(
+    () => build(state, { sort: defaultSort, order: defaultOrder }, apply),
+    [state, defaultSort, defaultOrder, apply],
   )
 }

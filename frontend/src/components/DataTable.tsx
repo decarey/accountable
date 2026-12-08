@@ -65,6 +65,8 @@ export type DataTableProps<T extends { id: number }> = {
   highlightId?: number | null
   /** True when filters other than the search are narrowing the list. */
   hasFilters?: boolean
+  /** For a table inside a record page: no search box, tighter rows, and paging only if needed. */
+  compact?: boolean
 }
 
 /**
@@ -92,6 +94,7 @@ export function DataTable<T extends { id: number }>(props: DataTableProps<T>) {
     searchLabel,
     highlightId,
     hasFilters = false,
+    compact = false,
   } = props
 
   // TanStack Table's hook can't be auto-memoised by the React Compiler; it is skipped for this
@@ -133,13 +136,16 @@ export function DataTable<T extends { id: number }>(props: DataTableProps<T>) {
 
   return (
     <div>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <SearchBox label={searchLabel} value={params.q} onCommit={params.setQuery} />
-        {filters}
-      </div>
+      {compact ? null : (
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <SearchBox label={searchLabel} value={params.q} onCommit={params.setQuery} />
+          {filters}
+        </div>
+      )}
 
       {noneAtAll ? (
         <EmptyState
+          compact={compact}
           title={`No ${nounPlural} yet.`}
           text={`Add the first one.`}
           action={
@@ -154,6 +160,7 @@ export function DataTable<T extends { id: number }>(props: DataTableProps<T>) {
         />
       ) : empty ? (
         <EmptyState
+          compact={compact}
           title={searchActive ? `Nothing matches '${params.q.trim()}'.` : `No ${nounPlural} match.`}
           text={searchActive ? undefined : 'Try changing the filters.'}
           action={
@@ -172,7 +179,12 @@ export function DataTable<T extends { id: number }>(props: DataTableProps<T>) {
         <ErrorState message={`The ${nounPlural} didn't load.`} onRetry={onRetry} />
       ) : (
         <>
-          <div className="max-h-[calc(100vh-17rem)] min-h-40 overflow-auto rounded-control">
+          <div
+            className={clsx(
+              'overflow-auto rounded-control',
+              !compact && 'max-h-[calc(100vh-17rem)] min-h-40',
+            )}
+          >
             <table className="w-full border-separate border-spacing-0 text-left text-[0.93rem]">
               <thead>
                 {table.getHeaderGroups().map((group) => (
@@ -193,7 +205,7 @@ export function DataTable<T extends { id: number }>(props: DataTableProps<T>) {
                               : undefined
                           }
                           className={clsx(
-                            'sticky top-0 z-10 bg-panel px-3 py-2.5 text-[0.78rem] whitespace-nowrap font-semibold tracking-wide text-midnight-soft uppercase shadow-[0_1px_0_var(--color-sea-mist)]',
+                            'sticky top-0 z-10 bg-panel px-2.5 py-2.5 text-[0.78rem] whitespace-nowrap font-semibold tracking-wide text-midnight-soft uppercase shadow-[0_1px_0_var(--color-sea-mist)]',
                             meta?.align === 'right' && 'text-right',
                           )}
                         >
@@ -254,6 +266,7 @@ export function DataTable<T extends { id: number }>(props: DataTableProps<T>) {
                           onKeyDown={onRowKeyDown}
                           name={rowName(row.original)}
                           noun={noun}
+                          compact={compact}
                           onEdit={() => onEdit(row.original)}
                           onDelete={() => onDelete(row.original)}
                         />
@@ -261,7 +274,9 @@ export function DataTable<T extends { id: number }>(props: DataTableProps<T>) {
               </tbody>
             </table>
           </div>
-          <Pager params={params} total={total} count={rows?.length ?? 0} loading={isLoading} />
+          {compact && (total ?? 0) <= PAGE_SIZE ? null : (
+            <Pager params={params} total={total} count={rows?.length ?? 0} loading={isLoading} />
+          )}
         </>
       )}
     </div>
@@ -276,6 +291,7 @@ function TableRow<T extends { id: number }>({
   onKeyDown,
   name,
   noun,
+  compact,
   onEdit,
   onDelete,
 }: {
@@ -286,6 +302,7 @@ function TableRow<T extends { id: number }>({
   onKeyDown: (event: KeyboardEvent<HTMLTableRowElement>, row: Row<T>, index: number) => void
   name: string
   noun: string
+  compact: boolean
   onEdit: () => void
   onDelete: () => void
 }) {
@@ -316,8 +333,8 @@ function TableRow<T extends { id: number }>({
         <td
           key={cell.id}
           className={clsx(
-            'px-3 py-3 align-middle',
-            cell.column.columnDef.meta?.wrap ? 'max-w-md min-w-48' : 'whitespace-nowrap',
+            compact ? 'px-2.5 py-2 align-middle' : 'px-2.5 py-3 align-middle',
+            cell.column.columnDef.meta?.wrap ? 'min-w-36' : 'whitespace-nowrap',
             cell.column.columnDef.meta?.align === 'right' && 'text-right tabular-nums',
             cell.column.columnDef.meta?.className,
           )}

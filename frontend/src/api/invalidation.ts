@@ -19,6 +19,19 @@ export const refreshes = {
     'dashboard',
     'search',
   ],
+  // A contact's name and organization appear on deals, cards, the organization's contact count and search.
+  'contact.saved': ['contacts', 'organizations', 'deals', 'pipeline', 'dashboard', 'search'],
+  // Archiving a contact hides its activities everywhere (R3); its deals stay, without the contact.
+  'contact.archived': [
+    'contacts',
+    'organizations',
+    'deals',
+    'activities',
+    'followUps',
+    'pipeline',
+    'dashboard',
+    'search',
+  ],
 } as const satisfies Record<string, readonly QueryRoot[]>
 
 export type Action = keyof typeof refreshes

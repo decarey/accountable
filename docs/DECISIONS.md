@@ -83,6 +83,7 @@ These are the spec's section 9 items. Each takes the as-specced or recommended o
 - `AMB-46` **Archive pages are not refetched after archiving.** (`A6`, `R8`) When an organization is archived, its own page and its archive preview would only answer "not found", and would flash a not-found message before the screen moves on. They are marked stale, not refetched; everything else the archive touches is refreshed (`api/invalidation.ts`).
 - `AMB-47` **Relative dates.** (`R2`) "Relative within 7 days" is read as: Today, Yesterday and Tomorrow, then `N days ago` and `In N days` up to 7 days either side, then the full date. The full date, and the time for timestamps, is the hover text.
 - `AMB-48` **Table cells do not wrap, except the main name column.** (`T3`, `T8`) Cells and headings stay on one line so rows keep an even height and paging does not make the table jump. The name column may wrap onto a second line, because the sample data has names over 80 characters and one of those would push the other columns off screen.
+- `AMB-49` **A contacts filter by organization.** (`O1`, `A2`) The organization page needs its own contacts, and `A2` lists only `status` as an extra filter. Added an optional `organization_id` query parameter on `GET /contacts`. Searching by the organization's name would also match similarly named ones.
 
 ## 3. Conflicts
 

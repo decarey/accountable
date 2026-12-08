@@ -338,3 +338,52 @@ def test_a_contact_whose_organization_was_archived_on_its_own_shows_no_organizat
     body = client.get(f"{URL}/{keeper}").json()
     assert body["organization"] is None
     assert body["name"] == "Keeper"
+
+
+@pytest.mark.spec("A19", "F-CON5", "A17")
+def test_a_contact_cannot_move_away_from_deals_it_is_the_main_contact_on(
+    client: TestClient, make: Factory
+) -> None:
+    acme, beta = make.org("Acme Ltd"), make.org("Beta Co")
+    jo = make.contact("Jo", org=acme)
+    deal = make.deal(acme, contact=jo)
+    for target in (beta, None):
+        response = client.patch(f"{URL}/{jo}", json={"organization_id": target})
+        assert response.status_code == 422, target
+        assert response.json()["error"]["fields"] == {
+            "organization_id": (
+                "This contact is the main contact on 1 deal with their current organization. "
+                "Change the contact on that deal first."
+            )
+        }
+    assert client.get(f"{URL}/{jo}").json()["organization_id"] == acme  # nothing changed
+    # Once the deal no longer names them, they can move.
+    assert client.patch(f"/api/deals/{deal}", json={"contact_id": None}).status_code == 200
+    moved = client.patch(f"{URL}/{jo}", json={"organization_id": beta})
+    assert moved.status_code == 200 and moved.json()["organization_id"] == beta
+
+
+@pytest.mark.spec("A19")
+def test_the_message_counts_the_deals_and_ignores_archived_ones_and_other_edits(
+    client: TestClient, make: Factory
+) -> None:
+    acme, beta = make.org("Acme Ltd"), make.org("Beta Co")
+    jo = make.contact("Jo", org=acme)
+    make.deal(acme, contact=jo, name="One")
+    make.deal(acme, contact=jo, name="Two")
+    gone = make.deal(acme, contact=jo, name="Gone")
+    make.archive(deals, gone)
+    # Other edits are fine, and so is "moving" to the organization they already have.
+    assert client.patch(f"{URL}/{jo}", json={"job_title": "Buyer"}).status_code == 200
+    assert client.patch(f"{URL}/{jo}", json={"organization_id": acme}).status_code == 200
+    message = client.patch(f"{URL}/{jo}", json={"organization_id": beta}).json()["error"]["fields"]
+    assert message["organization_id"].startswith("This contact is the main contact on 2 deals")
+    assert message["organization_id"].endswith("Change the contact on those deals first.")
+
+
+@pytest.mark.spec("A19")
+def test_a_contact_with_no_deals_moves_freely(client: TestClient, make: Factory) -> None:
+    acme, beta = make.org("Acme Ltd"), make.org("Beta Co")
+    jo = make.contact("Jo", org=acme)
+    assert client.patch(f"{URL}/{jo}", json={"organization_id": beta}).status_code == 200
+    assert client.patch(f"{URL}/{jo}", json={"organization_id": None}).status_code == 200

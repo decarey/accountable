@@ -1,5 +1,6 @@
 from pydantic import BaseModel
 
+from app.schemas.common import RecordId
 from app.schemas.deals import DealRead
 
 
@@ -7,7 +8,7 @@ class MoveDeal(BaseModel):
     """A13: the stage a card was dropped in, and the card it now sits in front of (none: last)."""
 
     stage: str = ""
-    before_id: int | None = None
+    before_id: RecordId | None = None
 
 
 class PipelineTotals(BaseModel):

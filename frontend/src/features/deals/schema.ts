@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { dollarsToCents } from '../../lib/money'
+import { MAX_VALUE_CENTS, dollarsToCents } from '../../lib/money'
 import { STAGES } from './stage'
 
 export const NAME_LIMIT = 120
@@ -18,13 +18,14 @@ export const dealSchema = z.object({
   contact_id: z.number().nullable(),
   stage: z.enum(STAGES, { message: 'Choose a stage.' }),
   // Typed as dollars, sent as cents (R1).
-  value: z.string().refine(
-    (text) => {
-      const cents = dollarsToCents(text)
-      return cents !== null && cents >= 0
-    },
-    { message: 'Enter a value of $0 or more.' },
-  ),
+  value: z.string().superRefine((text, context) => {
+    const cents = dollarsToCents(text)
+    if (cents === null || cents < 0) {
+      context.addIssue({ code: 'custom', message: 'Enter a value of $0 or more.' })
+    } else if (cents > MAX_VALUE_CENTS) {
+      context.addIssue({ code: 'custom', message: 'Enter a value of $10,000,000,000 or less.' })
+    }
+  }),
   probability: z.string().refine(
     (text) => {
       const trimmed = text.trim()

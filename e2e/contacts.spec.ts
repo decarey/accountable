@@ -226,6 +226,48 @@ test('[A5] [R8] editing a contact saves, shows a toast, and survives a reload', 
   expect((await (await request.get(`/api/contacts/${made.id}`)).json()).status).toBe('customer')
 })
 
+test.describe('a refusal the browser logs', () => {
+  test.use({ expectedConsole: [/Failed to load resource.*422/] })
+
+  test('[A19] [F-CON5] a contact cannot move to another organization while it is the main contact on a deal', async ({
+    page,
+    request,
+  }) => {
+    const home = await makeOrg(request, unique('Home Org'))
+    const away = await makeOrg(request, unique('Away Org'))
+    const name = unique('Anchored')
+    const person = await makeContact(request, name, { organization_id: home.id })
+    const deal = await request.post('/api/deals', {
+      data: {
+        name: unique('Anchor deal'),
+        organization_id: home.id,
+        contact_id: person.id,
+        value_cents: 100_000,
+      },
+    })
+    expect(deal.status()).toBe(201) // archived with its organization afterwards
+
+    await page.goto(`/contacts?q=${encodeURIComponent(name)}`)
+    await page.getByRole('button', { name: `Edit contact ${name}` }).click()
+    const dialog = page.getByRole('dialog', { name: 'Edit contact' })
+    const select = dialog.getByRole('combobox', { name: /Organization/ })
+    await select.click()
+    await select.fill(away.name)
+    await dialog.getByRole('option', { name: away.name }).click()
+    await dialog.getByRole('button', { name: 'Save changes' }).click()
+
+    await expect(
+      dialog.getByText(
+        'This contact is the main contact on 1 deal with their current organization. Change the contact on that deal first.',
+      ),
+    ).toBeVisible()
+    await expect(dialog).toBeVisible() // still open, nothing saved
+    expect((await (await request.get(`/api/contacts/${person.id}`)).json()).organization_id).toBe(
+      home.id,
+    )
+  })
+})
+
 test('[T4] [KB3] a row opens its page; Edit and Delete do not; Esc closes a dialog', async ({
   page,
   request,

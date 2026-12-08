@@ -19,6 +19,7 @@ from app.services.listing import ListParams, fetch_page, search_filter, sort_cla
 
 WHAT = "deal"
 NAME_LIMIT = 120
+MAX_VALUE_CENTS = 10**12  # $10,000,000,000: far beyond a real deal, and sums stay exact everywhere
 LATE_AFTER_DAYS = 7
 
 # R6: a deal takes the new stage's probability on every stage change.
@@ -156,6 +157,8 @@ def _clean(values: dict[str, Any]) -> dict[str, Any]:
         value = values["value_cents"]
         if value is None or value < 0:
             problems["value_cents"] = "Enter a value of $0 or more."
+        elif value > MAX_VALUE_CENTS:
+            problems["value_cents"] = "Enter a value of $10,000,000,000 or less."
         else:
             cleaned["value_cents"] = value
 

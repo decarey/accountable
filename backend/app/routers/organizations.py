@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from app.deps import Ctx, Db
+from app.deps import Ctx, Db, PathId
 from app.schemas.common import ArchiveCounts, Page
 from app.schemas.organizations import OrganizationCreate, OrganizationRead, OrganizationUpdate
 from app.services import organizations as service
@@ -36,22 +36,22 @@ def list_industries(db: Db) -> list[str]:
 
 
 @router.get("/{organization_id}")
-def get_organization(db: Db, organization_id: int) -> OrganizationRead:
+def get_organization(db: Db, organization_id: PathId) -> OrganizationRead:
     return service.get_organization(db, organization_id)
 
 
 @router.patch("/{organization_id}")
 def update_organization(
-    db: Db, ctx: Ctx, organization_id: int, data: OrganizationUpdate
+    db: Db, ctx: Ctx, organization_id: PathId, data: OrganizationUpdate
 ) -> OrganizationRead:
     return service.update_organization(db, ctx, organization_id, data)
 
 
 @router.get("/{organization_id}/archive-preview")
-def preview_archive_organization(db: Db, organization_id: int) -> ArchiveCounts:
+def preview_archive_organization(db: Db, organization_id: PathId) -> ArchiveCounts:
     return service.archive_preview(db, organization_id)
 
 
 @router.delete("/{organization_id}")
-def archive_organization(db: Db, ctx: Ctx, organization_id: int) -> ArchiveCounts:
+def archive_organization(db: Db, ctx: Ctx, organization_id: PathId) -> ArchiveCounts:
     return service.archive_organization(db, ctx, organization_id)

@@ -168,6 +168,33 @@ def _clean(values: dict[str, Any]) -> dict[str, Any]:
     return cleaned
 
 
+def _refuse_leaving_deals_behind(
+    connection: Connection, contact_id: int, new_organization_id: int | None
+) -> None:
+    """A19: a deal's contact must belong to the deal's organization. So a contact cannot move to a
+    different organization (or to none) while it is the main contact on active deals somewhere else.
+    The person changes the contact on those deals first (AMB-78)."""
+    query = (
+        select(func.count())
+        .select_from(deals)
+        .where(deals.c.contact_id == contact_id, active(deals))
+    )
+    if new_organization_id is not None:
+        query = query.where(deals.c.organization_id != new_organization_id)
+    count = int(connection.execute(query).scalar_one())
+    if count:
+        deal_word = "deal" if count == 1 else "deals"
+        raise Invalid(
+            {
+                "organization_id": (
+                    f"This contact is the main contact on {count} {deal_word} with their "
+                    f"current organization. Change the contact on "
+                    f"{'that deal' if count == 1 else 'those deals'} first."
+                )
+            }
+        )
+
+
 def _refuse_duplicate_email(
     connection: Connection, email: str | None, *, ignoring_id: int | None = None
 ) -> None:
@@ -239,10 +266,12 @@ def create_contact(connection: Connection, ctx: RequestContext, data: ContactCre
 def update_contact(
     connection: Connection, ctx: RequestContext, contact_id: int, data: ContactUpdate
 ) -> ContactRead:
-    get_contact(connection, contact_id)  # 404 if missing or archived
+    current = get_contact(connection, contact_id)  # 404 if missing or archived
     values = _clean(data.model_dump(exclude_unset=True))
     if "organization_id" in values:
         _check_organization(connection, values["organization_id"])
+        if values["organization_id"] != current.organization_id:
+            _refuse_leaving_deals_behind(connection, contact_id, values["organization_id"])
     if "email" in values:
         _refuse_duplicate_email(connection, values["email"], ignoring_id=contact_id)
     if values:

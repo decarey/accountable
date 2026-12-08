@@ -14,6 +14,7 @@ from sqlalchemy.engine import Connection
 from app.errors import Invalid
 
 MAX_PAGE_SIZE = 100
+MAX_PAGE = 1_000_000  # far past any real list, and keeps the offset a sane number
 DEFAULT_PAGE_SIZE = 25  # DEC5
 
 
@@ -41,8 +42,8 @@ def make_params(
     fields: dict[str, str] = {}
     if order not in (None, "asc", "desc"):
         fields["order"] = "Order must be asc or desc."
-    if page < 1:
-        fields["page"] = "Page must be 1 or more."
+    if not 1 <= page <= MAX_PAGE:
+        fields["page"] = f"Page must be between 1 and {MAX_PAGE:,}."
     if not 1 <= page_size <= MAX_PAGE_SIZE:
         fields["page_size"] = f"Page size must be between 1 and {MAX_PAGE_SIZE}."
     if fields:

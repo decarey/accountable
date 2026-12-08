@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from app.deps import Ctx, Db
+from app.deps import Ctx, Db, PathId, QueryId
 from app.schemas.common import ArchiveCounts, Page
 from app.schemas.deals import DealCreate, DealRead, DealUpdate
 from app.services import deals as service
@@ -22,8 +22,8 @@ def list_deals(
     order: str | None = None,
     stage: str | None = None,
     late: bool | None = None,
-    organization_id: int | None = None,
-    contact_id: int | None = None,
+    organization_id: QueryId = None,
+    contact_id: QueryId = None,
     page: Annotated[int, Query()] = 1,
     page_size: Annotated[int, Query()] = DEFAULT_PAGE_SIZE,
 ) -> Page[DealRead]:
@@ -44,20 +44,20 @@ def create_deal(db: Db, ctx: Ctx, data: DealCreate) -> DealRead:
 
 
 @router.get("/{deal_id}")
-def get_deal(db: Db, ctx: Ctx, deal_id: int) -> DealRead:
+def get_deal(db: Db, ctx: Ctx, deal_id: PathId) -> DealRead:
     return service.get_deal(db, ctx, deal_id)
 
 
 @router.patch("/{deal_id}")
-def update_deal(db: Db, ctx: Ctx, deal_id: int, data: DealUpdate) -> DealRead:
+def update_deal(db: Db, ctx: Ctx, deal_id: PathId, data: DealUpdate) -> DealRead:
     return service.update_deal(db, ctx, deal_id, data)
 
 
 @router.get("/{deal_id}/archive-preview")
-def preview_archive_deal(db: Db, deal_id: int) -> ArchiveCounts:
+def preview_archive_deal(db: Db, deal_id: PathId) -> ArchiveCounts:
     return service.archive_preview(db, deal_id)
 
 
 @router.delete("/{deal_id}")
-def archive_deal(db: Db, ctx: Ctx, deal_id: int) -> ArchiveCounts:
+def archive_deal(db: Db, ctx: Ctx, deal_id: PathId) -> ArchiveCounts:
     return service.archive_deal(db, ctx, deal_id)

@@ -40,9 +40,13 @@ export function formatMoneyAxis(cents: number): string {
   return `${sign}$${trimmed(Math.round(dollars / 100_000) / 10)}m`
 }
 
+/** The most a deal can be worth: $10,000,000,000, the same limit as the server. */
+export const MAX_VALUE_CENTS = 10 ** 12
+
 /**
  * Turn what someone typed into cents: `12,500`, `$12500.50` and `12 500` all work. Returns null when
- * it is not a money amount, so the form can say so.
+ * it is not a money amount, so the form can say so. A very long number comes back huge or imprecise,
+ * so callers check it against `MAX_VALUE_CENTS`.
  */
 export function dollarsToCents(text: string): number | null {
   const cleaned = text

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   centsToInput,
+  MAX_VALUE_CENTS,
   dollarsToCents,
   formatMoney,
   formatMoneyAxis,
@@ -51,6 +52,12 @@ describe('money', () => {
     expect(dollarsToCents(' US$ 12 500 ')).toBe(1_250_000)
     expect(dollarsToCents('0.5')).toBe(50)
     expect(dollarsToCents('-3')).toBe(-300)
+  })
+
+  it('[R1] gives a very long number back as more than any deal can be worth', () => {
+    expect(dollarsToCents('99999999999999999999')).toBeGreaterThan(MAX_VALUE_CENTS)
+    expect(dollarsToCents('9'.repeat(400))).toBeGreaterThan(MAX_VALUE_CENTS)
+    expect(dollarsToCents('10,000,000,000')).toBe(MAX_VALUE_CENTS)
   })
 
   it('[R1] refuses text that is not an amount', () => {

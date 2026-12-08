@@ -2,7 +2,7 @@ from datetime import date, datetime
 
 from pydantic import BaseModel
 
-from app.schemas.common import UtcDateTime
+from app.schemas.common import RecordId, UtcDateTime
 
 
 class ActivityCreate(BaseModel):
@@ -12,8 +12,8 @@ class ActivityCreate(BaseModel):
     description: str = ""
     occurred_at: datetime | None = None  # defaults to now (F-ACT3)
     follow_up_date: date | None = None
-    contact_id: int | None = None
-    deal_id: int | None = None
+    contact_id: RecordId | None = None
+    deal_id: RecordId | None = None
 
 
 class ActivityUpdate(BaseModel):

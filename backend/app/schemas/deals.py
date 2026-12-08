@@ -2,7 +2,7 @@ from datetime import date
 
 from pydantic import BaseModel
 
-from app.schemas.common import UtcDateTime
+from app.schemas.common import RecordId, UtcDateTime
 from app.schemas.contacts import OrganizationRef
 
 
@@ -15,8 +15,8 @@ class DealCreate(BaseModel):
     """Only the shape is checked here. The rules and messages live in the service (F-DEAL1 to 7)."""
 
     name: str = ""
-    organization_id: int | None = None
-    contact_id: int | None = None
+    organization_id: RecordId | None = None
+    contact_id: RecordId | None = None
     stage: str | None = None  # defaults to New (F-DEAL4)
     value_cents: int | None = None
     probability: int | None = None  # defaults to the stage's (R6)
@@ -27,8 +27,8 @@ class DealUpdate(BaseModel):
     """Every field optional: only what is sent changes."""
 
     name: str | None = None
-    organization_id: int | None = None
-    contact_id: int | None = None
+    organization_id: RecordId | None = None
+    contact_id: RecordId | None = None
     stage: str | None = None
     value_cents: int | None = None
     probability: int | None = None

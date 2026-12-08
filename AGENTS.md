@@ -19,7 +19,7 @@ This is the target layout from `docs/PLAN.md` section 1.0. All ten phases are bu
 ```
 backend/app/
   main.py           app and router wiring; the only place domain errors become HTTP responses
-  config.py         settings from the environment (DATABASE_URL)
+  config.py         settings from the environment (DATABASE_URL, ALLOWED_HOSTS)
   context.py        request context: user id and today's date
   errors.py         domain errors: NotFound, Duplicate, Invalid
   db/               engine.py (connection, transaction), tables.py, scope.py (archive filter, stamping)

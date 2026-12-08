@@ -297,6 +297,28 @@ describe('deal form', () => {
     await waitFor(() => expect(screen.queryByText('Enter a value of $0 or more.')).toBeNull())
   })
 
+  it('[F-DEAL5] refuses a value over $10,000,000,000, however long, and never sends it', async () => {
+    const calls = serve(() => BIG)
+    const user = userEvent.setup()
+    openForm()
+    const value = await screen.findByLabelText(/^Value/)
+    for (const huge of ['10,000,000,000.01', '99999999999999999999', '9'.repeat(400)]) {
+      await user.clear(value)
+      await user.type(value, huge)
+      await user.tab()
+      expect(
+        await screen.findByText('Enter a value of $10,000,000,000 or less.'),
+      ).toBeInTheDocument()
+    }
+    await user.clear(value)
+    await user.type(value, '10,000,000,000')
+    await user.tab()
+    await waitFor(() =>
+      expect(screen.queryByText('Enter a value of $10,000,000,000 or less.')).toBeNull(),
+    )
+    expect(calls.some((c) => c.method === 'POST')).toBe(false)
+  })
+
   it('[F-DEAL6] probability must be 0 to 100', async () => {
     serve(() => BIG)
     const user = userEvent.setup()

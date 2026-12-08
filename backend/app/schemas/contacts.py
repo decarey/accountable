@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 
-from app.schemas.common import UtcDateTime
+from app.schemas.common import RecordId, UtcDateTime
 
 
 class ContactCreate(BaseModel):
@@ -11,7 +11,7 @@ class ContactCreate(BaseModel):
     phone: str | None = None
     job_title: str | None = None
     status: str | None = None  # defaults to lead (F-CON6)
-    organization_id: int | None = None
+    organization_id: RecordId | None = None
 
 
 class ContactUpdate(BaseModel):
@@ -22,7 +22,7 @@ class ContactUpdate(BaseModel):
     phone: str | None = None
     job_title: str | None = None
     status: str | None = None
-    organization_id: int | None = None
+    organization_id: RecordId | None = None
 
 
 class OrganizationRef(BaseModel):

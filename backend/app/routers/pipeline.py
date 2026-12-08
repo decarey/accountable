@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from app.deps import Ctx, Db
+from app.deps import Ctx, Db, PathId
 from app.schemas.pipeline import MoveDeal, PipelineRead
 from app.services import pipeline as service
 
@@ -15,5 +15,5 @@ def get_pipeline(db: Db, ctx: Ctx) -> PipelineRead:
 
 
 @router.post("/deals/{deal_id}/move")
-def move_deal(db: Db, ctx: Ctx, deal_id: int, data: MoveDeal) -> PipelineRead:
+def move_deal(db: Db, ctx: Ctx, deal_id: PathId, data: MoveDeal) -> PipelineRead:
     return service.move(db, ctx, deal_id, data)

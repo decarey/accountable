@@ -4,7 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from app.deps import Ctx, Db
+from app.deps import Ctx, Db, PathId, QueryId
 from app.schemas.common import ArchiveCounts, Page
 from app.schemas.contacts import ContactCreate, ContactRead, ContactUpdate
 from app.services import contacts as service
@@ -20,7 +20,7 @@ def list_contacts(
     sort: str | None = None,
     order: str | None = None,
     status: str | None = None,
-    organization_id: int | None = None,
+    organization_id: QueryId = None,
     page: Annotated[int, Query()] = 1,
     page_size: Annotated[int, Query()] = DEFAULT_PAGE_SIZE,
 ) -> Page[ContactRead]:
@@ -35,20 +35,20 @@ def create_contact(db: Db, ctx: Ctx, data: ContactCreate) -> ContactRead:
 
 
 @router.get("/{contact_id}")
-def get_contact(db: Db, contact_id: int) -> ContactRead:
+def get_contact(db: Db, contact_id: PathId) -> ContactRead:
     return service.get_contact(db, contact_id)
 
 
 @router.patch("/{contact_id}")
-def update_contact(db: Db, ctx: Ctx, contact_id: int, data: ContactUpdate) -> ContactRead:
+def update_contact(db: Db, ctx: Ctx, contact_id: PathId, data: ContactUpdate) -> ContactRead:
     return service.update_contact(db, ctx, contact_id, data)
 
 
 @router.get("/{contact_id}/archive-preview")
-def preview_archive_contact(db: Db, contact_id: int) -> ArchiveCounts:
+def preview_archive_contact(db: Db, contact_id: PathId) -> ArchiveCounts:
     return service.archive_preview(db, contact_id)
 
 
 @router.delete("/{contact_id}")
-def archive_contact(db: Db, ctx: Ctx, contact_id: int) -> ArchiveCounts:
+def archive_contact(db: Db, ctx: Ctx, contact_id: PathId) -> ArchiveCounts:
     return service.archive_contact(db, ctx, contact_id)

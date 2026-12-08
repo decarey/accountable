@@ -9,7 +9,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from app.config import allowed_hosts
 from app.db.bootstrap import ensure_database
 from app.errors import Duplicate, Invalid, NotFound
 from app.routers import (
@@ -57,6 +59,10 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(api)
+# Only this computer's own names may reach the API. Without this, a web page on another site could
+# point its own domain at 127.0.0.1 and read the data (DNS rebinding). Browsers send the host they
+# were given, so the check turns those requests away.
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts())
 
 
 def error_response(
@@ -87,10 +93,19 @@ def register_error_handlers(target: FastAPI) -> None:
         _request: Request, error: RequestValidationError
     ) -> JSONResponse:
         """A request FastAPI itself rejects gets the same shape, with a message per field."""
+        problems = error.errors()
+        if any(item["loc"][:1] == ("path",) for item in problems):
+            # An id in the address that cannot be a record (0, negative, or past the largest id).
+            return error_response(404, "not_found", "We can't find that.")
         fields: dict[str, str] = {}
-        for item in error.errors():
+        for item in problems:
             location = [str(part) for part in item["loc"] if part not in ("body", "query", "path")]
-            fields.setdefault(".".join(location) or "request", str(item["msg"]))
+            message = (
+                "That number is too large."
+                if item["type"] in ("less_than_equal", "less_than")
+                else str(item["msg"])
+            )
+            fields.setdefault(".".join(location) or "request", message)
         return error_response(422, "validation_error", "Please fix the marked fields.", fields)
 
     @target.exception_handler(StarletteHTTPException)

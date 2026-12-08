@@ -3,7 +3,12 @@
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, PlainSerializer
+from pydantic import BaseModel, Field, PlainSerializer
+
+# Ids are 32-bit integers (the largest a Postgres `integer` holds). Anything bigger cannot be a
+# real record, and SQLite refuses numbers past 64 bits, so it is turned away at the edge.
+MAX_ID = 2**31 - 1
+RecordId = Annotated[int, Field(le=MAX_ID)]
 
 
 def _utc_iso(value: datetime) -> str:

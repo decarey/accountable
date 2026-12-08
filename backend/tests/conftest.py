@@ -4,11 +4,17 @@ Every test gets its own database file in a temporary folder and a fixed "today",
 never touches the developer's data and date rules are never flaky (PLAN section 3).
 """
 
+import os
 from collections.abc import Iterator
 from datetime import date, datetime
 
 import pytest
-from fastapi.testclient import TestClient
+
+# TestClient calls the app "testserver". Set before the app is imported, because the host check is
+# built when the app is. Real runs only answer to 127.0.0.1 and localhost (see test_security).
+os.environ.setdefault("ALLOWED_HOSTS", "127.0.0.1,localhost,testserver")
+
+from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import Engine
 from sqlalchemy.engine import Connection
 

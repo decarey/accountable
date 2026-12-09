@@ -112,6 +112,8 @@ git commit -m "Harness: CI"
 git push fork harness
 ```
 
+After each push to your fork, GitHub offers to open a pull request, with a **Compare & pull request** button on your fork's page and a link in git's output. You can ignore both: the merges happen on your own machine, and a pull request would go into my repo.
+
 Watch the run in the **Actions** tab until it passes. Mine took about 15 minutes. If it fails, open the run, copy the error and ask your agent to find the root cause and fix it. Then commit and push again.
 
 ### Security: make it fail

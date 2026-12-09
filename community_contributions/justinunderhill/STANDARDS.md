@@ -1,0 +1,14 @@
+Be thoughtful and careful about naming things so that your code is expressive and easy to read
+ Don't comment out unused code; delete it
+Favor short functions and methods with one purpose
+Make code readable so that only very short comments are needed, and mostly comment the why
+Clean abstractions with clear separation of concerns, but don't abstract before it's needed
+Avoid brittle tests that are tied to implementation specifics.
+Validate data where it enters the system. Check requests, form submissions, webhooks, uploaded files and model outputs before using them. Use explicit schemas for data that crosses a boundary, and give callers error messages they can act on.
+Enforce permissions where the data is read or changed. Apply authorisation on the server or in database policies. Test with a user who is signed in but lacks access to the specific record. Where the record’s existence is sensitive, keep it out of the error response too.
+Make failures and retries safe. Record success only after the operation has succeeded. If a user can submit twice or a provider can redeliver an event, make repeating the operation safe. For linked writes that must succeed together, use a transaction.
+Preserve behaviour that existing users and callers depend on. Check current callers and existing data before changing an API, schema or workflow. When fixing a bug, verify the case that failed and the adjacent behaviour the fix could affect.
+Test the behaviour that matters most. Cover the main user journey and the failure cases with the greatest consequences, such as a denied approval, a duplicate submission or an unavailable provider. Exercise the application through its normal entry point when the outcome depends on authentication, persistence or integration code.
+Make failures diagnosable without exposing sensitive data. Give users a clear message and a next step where possible. Keep enough context in logs to trace a failure. Keep credentials, personal records and raw prompts containing user data out of routine logs.
+Ground AI claims in evidence and handle gaps explicitly. When an AI feature makes factual claims about a person or organisation, preserve the source and distinguish reported facts, verified evidence and model inference. If the available evidence cannot support an answer, say so. Evaluate changes to prompts, models or retrieval against representative cases when those changes could affect a user’s decision.
+Apply the same review standard to AI-generated code. Before accepting a change, be able to explain why it belongs, what behaviour it affects and how you verified it. Review the full diff, including dependencies, migrations and configuration changes.

@@ -1,6 +1,6 @@
 # Status
 
-**MVP complete. All 10 phases are done.** Accountable is a small sales CRM that runs on one computer: a dashboard with charts, a pipeline board, deals, contacts and organizations with search, sort, paging and archive, a timeline and follow-ups on every record, Quick add, global search and keyboard shortcuts. The build followed `docs/PLAN.md` section 2 in order, with `docs/spec.md` frozen as committed in `ec69874` (its diff is empty). Calls where the spec is silent are in `docs/DECISIONS.md`.
+**MVP complete. All 10 phases are done.** Accountable is a small sales CRM that runs on one computer: a dashboard with charts, a pipeline board, deals, contacts and organizations with search, sort, paging and archive, a timeline and follow-ups on every record, Quick add, global search and keyboard shortcuts. The build followed section 2 of its plan (`docs/changes/mvp/plan.md`) in order, with the spec frozen as committed in `ec69874`. Calls where that spec was silent are in `docs/changes/mvp/DECISIONS.md`; they are now folded into `docs/spec.md`, which describes the product as it stands.
 
 Proof: `npm test` runs the static checks, 353 pytest, 246 Vitest and 121 Playwright tests in Chrome, and fails unless every one of the 119 spec IDs has a test or a manual entry (`scripts/check-trace.mjs --strict`). The manual checks are below.
 
@@ -23,7 +23,7 @@ The database is `data/accountable.db` (set `DATABASE_URL` to use another). A new
 
 ## Done
 
-- Phase 0: decisions resolved in `docs/DECISIONS.md` (DEC1 to DEC8, 43 readings of the spec, 6 conflicts, 9 suggested spec changes).
+- Phase 0: decisions resolved in `docs/changes/mvp/DECISIONS.md` (DEC1 to DEC8, 43 readings of the spec, 6 conflicts, 9 suggested spec changes).
 - Phase 1: skeleton. Spec IDs delivered: `A1`, `SH1`, `SH2`, `SH4`, `QB3`, `QB4` (tokens).
   - Backend: FastAPI with `GET /api/health`, settings from `DATABASE_URL`, ruff and pyright configured.
   - Frontend: Vite, React 19, strict TypeScript, Tailwind 4 with the brand tokens in `src/theme/theme.css`, fonts bundled locally, route builders in `src/lib/routes.ts`, the shell (sidebar with Quick add and Search, serif page titles, white panels), five placeholder sections, a not-found page.
@@ -93,6 +93,7 @@ The database is `data/accountable.db` (set `DATABASE_URL` to use another). A new
   - Extra readings: `AMB-73` to `AMB-77`.
 - Review fixes after phase 10 (`docs/review.md`): numbers too large for the database no longer crash the API (`AMB-79`), a contact can't be moved away from deals it is the main contact on (`AMB-78`), and the API refuses requests that arrive under any host but this computer's own (`AMB-80`). Tests added: 20 pytest (`test_limits.py`, `test_security.py`, three in `test_contacts.py`), 2 Vitest, 1 Playwright. The review's smaller points were fixed too: a website can't carry a user name or password (`AMB-82`), an entry on a contact and a deal needs them in the same organization (`AMB-81`), and a timeline cut at 500 says so (`AMB-83`); 6 pytest and 2 Vitest tests. The note about `.mcp.json` was a misreading: it is listed in `.prettierignore`, not `.gitignore`, so there was no conflict.
 - Two more review rounds (`docs/reviews/review-2.md`, `review-3.md`), each written before its fixes, with the decisions in `AMB-84` to `AMB-97`. Fixed: a long search or an extreme date no longer crashes the API, accented names are duplicates and sort and search by case like any other, simultaneous renames give a 409, the database and its backups are private to the account, the API docs page (which loaded a script from a public site) is off unless `API_DOCS=1`, every API answer (including an unexpected error) carries framing and sniffing headers, control characters and invisible-only names are refused, dates must be 1990 to 2100, an email can't carry link parameters, a screen that fails shows a message instead of a blank page, Quick add logs once per save, and a request body over 1 MB is refused. Tests added: about 44 pytest, 17 Vitest, 5 Playwright (`hardening.spec.ts`). **Not done:** the Python dependency audit (the permission check refused the tool), and the two unique indexes still fold only A to Z.
+- Docs reorganized for future changes: `docs/spec.md` rewritten to describe the whole product as it stands (problem, users, priorities, constraints and every behaviour, including the readings from the MVP's decisions file), with the same 119 IDs. The MVP's intent, plan and decisions moved to `docs/changes/mvp/`. Each change now gets `docs/changes/<branch name>/` with its own `intent.md` and `plan.md`. No code changed.
 
 ## Manual checks (phase 10, real Chrome)
 
@@ -107,7 +108,7 @@ Each was done by eye in Google Chrome, not only by a test.
 - [x] **A clean copy with only the documented commands.** A fresh copy of the tracked files, no `node_modules`, no database: `npm install` then `npm run dev` had the API and the app up in 4 seconds, created and filled the database, and the app landed on the dashboard with the welcome banner and sample data on the pipeline (27 cards), deals, contacts and organizations (25 rows each), with nothing in the console.
 - [x] **A few thousand records.** `npm run seed -- --large` gives 5,045 deals, 5,060 contacts and 5,025 organizations. In Chrome against that data, a table sort took 28 to 95 ms, a page change 65 to 77 ms and a stage filter 65 ms. A typed search took 290 ms from the first key, which includes the typing and the short pause before it is sent. The board (3,369 open deals) and the dashboard loaded with no console messages.
 
-## The ten success criteria (`docs/intent.md`)
+## The ten success criteria (`docs/changes/mvp/intent.md`)
 
 | # | Criterion | Shown by |
 | --- | --- | --- |
@@ -150,8 +151,8 @@ Nothing.
 
 ## Later
 
-Ideas outside the spec go in `docs/DECISIONS.md` under "Spec gaps and suggested changes".
+Ideas outside the spec go here until a change takes them up. The MVP's suggested spec changes are in section 4 of `docs/changes/mvp/DECISIONS.md`.
 
 ## Next
 
-Nothing is planned. Ideas outside the spec, and the nine suggested spec changes, are in `docs/DECISIONS.md`.
+Nothing is planned. The nine suggested spec changes from the MVP are in `docs/changes/mvp/DECISIONS.md`.

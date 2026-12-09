@@ -14,6 +14,7 @@ Read `docs/spec.md` first. It describes the whole product as it stands today: th
 - `docs/TECH_STACK.md`: the stack
 - `docs/STATUS.md`: what's done so far, and how to run the app
 - `docs/review.md`: the review policy every change is checked against
+- `docs/IMPROVE.md`: follow it at Deploy, after the review fixes and before the merge
 
 Read only the current change's folder: the one named after the current branch (`git branch --show-current`). The other folders are history, already folded into `docs/spec.md`; don't read them or work from them. A new change starts by creating its folder with `intent.md`, then updates `docs/spec.md` with its behaviour, then writes `plan.md`.
 

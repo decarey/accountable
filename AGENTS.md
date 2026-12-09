@@ -92,5 +92,5 @@ Copy an existing resource rather than inventing a new shape. Do not add a generi
 - Money is integer cents everywhere except where it is shown. The wire format is snake_case.
 - Every write goes through a service, so an audit trail has one place to hook in. Services never commit; the request's transaction does.
 - A behaviour change is made in `docs/spec.md` first, keeping its ID, then in code and tests.
-- Tests name the spec IDs they prove: a `@pytest.mark.spec("R4")` marker in pytest, `[R4]` at the start of a Vitest or Playwright test title. `scripts/check-trace.mjs` checks them.
+- Tests name the spec IDs they prove: a `@pytest.mark.spec("R4")` marker in pytest, `[R4]` at the start of a Vitest or Playwright test title (several groups, such as `[R4] [R5]`, all count). Never start a title with `${...}`: the check can't read it, and fails. `scripts/check-trace.mjs` checks them.
 - Static checks (ESLint, Prettier, `tsc`, ruff, pyright, ty, stale generated types) run under `npm test`, and `npm run check` adds gitleaks (see Checks above).

@@ -3,8 +3,9 @@
 //   node scripts/check-trace.mjs --strict   also fails on any spec ID with no test and no manual entry
 //
 // Spec IDs: every backticked ID in docs/spec.md, such as `R4`, `A13` or `F-ORG1`.
-// Test IDs: pytest `@pytest.mark.spec("R4", "R5")`; Vitest and Playwright titles that start with `[R4]`.
-// Manual IDs: scripts/trace-manual.json, for IDs proven by the manual walk or recorded in docs/DECISIONS.md.
+// Test IDs: pytest `@pytest.mark.spec("R4", "R5")`; Vitest and Playwright titles that start with `[R4]`,
+// or with several groups such as `[R4] [R5, R6]`. A title that starts with `${...}` can't be read, so it fails.
+// Manual IDs: scripts/trace-manual.json, for IDs proven by the manual walk or settled in docs/spec.md section 11.
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join, relative, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -53,15 +54,33 @@ for (const file of walk(join(root, 'backend', 'tests'), (n) => n.endsWith('.py')
     for (const id of m[1].matchAll(/["']([^"']+)["']/g)) cite(id[1], file)
 }
 
-const titlePattern = /\b(?:it|test)(?:\.\w+)*(?:\.each\([^)]*\))?\(\s*[`'"]\[([^\]]+)\]/g
+const testCall = /\b(?:it|test)(?:\.\w+)*(?:\.each\([^)]*\))?\(\s*/.source
+// Every bracketed group at the start of a title: `[QB4] [QB5] [T11]` cites all three.
+const titlePattern = new RegExp(`${testCall}[\`'"]((?:\\[[^\\]]+\\]\\s*)+)`, 'g')
+// A title built from a variable hides its IDs from this check.
+const hiddenTitle = new RegExp(`${testCall}\`\\$\\{`, 'g')
+const hidden = []
 const jsFiles = [
   ...walk(join(root, 'frontend', 'src'), (n) => /\.(test|spec)\.tsx?$/.test(n)),
   ...walk(join(root, 'e2e'), (n) => /\.(test|spec)\.ts$/.test(n)),
 ]
 for (const file of jsFiles) {
   const text = readFileSync(file, 'utf8')
-  for (const m of text.matchAll(titlePattern))
-    for (const id of m[1].split(',')) cite(id.trim(), file)
+  for (const m of text.matchAll(titlePattern)) {
+    // The first group is always a citation. Later groups count when they look like spec IDs, so
+    // other labels such as [AMB-24], an MVP decision, can follow them.
+    const groups = [...m[1].matchAll(/\[([^\]]+)\]/g)].map((g) =>
+      g[1].split(',').map((id) => id.trim()),
+    )
+    groups.forEach((ids, index) => {
+      for (const id of ids) if (index === 0 || ID.test(id)) cite(id, file)
+    })
+  }
+  const lines = text.split('\n')
+  for (const m of text.matchAll(hiddenTitle)) {
+    const line = text.slice(0, m.index).split('\n').length
+    hidden.push(`${relative(root, file)}:${line}: ${lines[line - 1].trim()}`)
+  }
 }
 
 // 3. IDs proven by hand or by the decisions file.
@@ -79,6 +98,11 @@ console.log(
 )
 
 let failed = false
+if (hidden.length) {
+  failed = true
+  console.error('\nTest titles that start with ${...} hide their spec IDs; start them with [ID]:')
+  for (const where of hidden) console.error(`  ${where}`)
+}
 if (unknown.length) {
   failed = true
   console.error(`\nTests cite IDs that are not in docs/spec.md: ${unknown.join(', ')}`)

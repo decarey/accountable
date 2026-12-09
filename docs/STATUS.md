@@ -169,7 +169,9 @@ Nothing.
 
 ## Later
 
-Ideas outside the spec go here until a change takes them up. The MVP's suggested spec changes are in section 4 of `docs/changes/mvp/DECISIONS.md`.
+Ideas outside the spec go here until a change takes them up.
+
+- Placeholder text in every field fails `QB4`: 3.05:1 in light mode and 3.94:1 in dark (`placeholder:text-ink-soft/70`). axe does not check placeholders. This is older than dark mode, and fixing it changes how light mode looks, so it needs its own change. The MVP's suggested spec changes are in section 4 of `docs/changes/mvp/DECISIONS.md`.
 
 ## Next
 

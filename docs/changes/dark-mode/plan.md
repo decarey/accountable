@@ -67,7 +67,7 @@ Not changed, by design (`T11`): chip fills and their text, the Sea Green active-
    - Add cases to `lib/shortcuts.test.ts`: `D` toggles; it is ignored in a field, with a modifier key, or with a dialog open.
 7. **Button and wiring**: `components/Sidebar.tsx` and `components/AppShell.tsx`
    - `AppShell` calls `useTheme()` and adds `theme` to `useGlobalShortcuts`.
-   - `Sidebar` gets `darkMode` and `onToggleTheme` props and renders the **Dark mode** button under Search, styled like Search, with `aria-pressed` and a moon/sun icon added to `components/icons.tsx` and a `D` keycap.
+   - `Sidebar` gets `darkMode` and `onToggleTheme` props and renders the **Dark mode** button under Search, styled like Search, with `aria-pressed` and a moon icon (`MoonIcon`, the same in both modes) added to `components/icons.tsx` and a `D` keycap.
    - A new `components/Sidebar.test.tsx` covers the label, the pressed state and the click.
 8. **End-to-end**: `e2e/theme.spec.ts` (new), following `e2e/organizations.spec.ts`
    - `[SH5] [SH6]` A new browser opens in light mode, and the button is not pressed. A click switches `<html>` to dark and the page background to `#04232E`. A reload is still dark, with no light frame: `data-theme` is checked on `DOMContentLoaded`, before React mounts.

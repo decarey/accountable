@@ -12,6 +12,10 @@ Make a separate pass over every change for each of these:
 - **Described by spec.md:** flag any code whose behaviour `docs/spec.md` doesn't describe. Either the spec needs the behaviour added, or the code shouldn't be there.
 - **Meets STANDARDS.md:** the change follows `docs/STANDARDS.md`, and does nothing it says won't be accepted.
 
+## What the checks can't see
+
+axe, which runs in the Playwright tests, skips some text. It ignores disabled controls and placeholder text. `QB4` still covers them ("every text"), so the reviewer checks their contrast by hand, in light and dark mode. On the `dark-mode` change, both slipped past every check: a disabled current-stage button, and placeholders in every field.
+
 ## Important
 
 An Important finding must be fixed before the change merges. A finding is Important if the change breaks behavior that should work, leaks data or breaks a rule in AGENTS.md.

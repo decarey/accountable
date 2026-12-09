@@ -88,7 +88,7 @@ flowchart LR
 ## 4. App shell
 
 - `SH1` Left sidebar (white panel on the `#F0F4F5` page in light mode; see `SH6` for dark): wordmark, then Dashboard, Pipeline, Deals, Contacts, Organizations. The current section is marked with Sea Green. At the bottom of the sidebar, a **Quick add** button, a **Search** button and a **Dark mode** button (`SH5`), each showing its shortcut.
-- `SH2` Content area: page title in Instrument Serif, actions on the right of the title row, content in white rounded panels. No outlines and no single-edge borders.
+- `SH2` Content area: page title in Instrument Serif, actions on the right of the title row, content in rounded panels, white in light mode and black in dark (`SH6`). No outlines and no single-edge borders.
 - `SH3` Laptop and desktop only; minimum supported width 1100px, with nothing wider than the window at that width.
 - `SH5` Below Search at the bottom of the sidebar, a **Dark mode** button showing its shortcut, `D`. It is a toggle button: pressed in dark mode, not pressed in light mode, and it says so to a screen reader. It switches the whole app at once, with no reload and nothing lost on the page.
 - `SH6` **Light and dark mode.** Light mode is the default. The choice is remembered in this browser (not in the database, and not taken from the device's own setting), and a reload or a new tab opens in the remembered mode with no flash of the other one. Light mode looks exactly as it did before dark mode existed, apart from the button. Dark mode uses the brand's dark surfaces: page `#04232E`, black panels and cards, Sea Mist ink. It covers every screen and everything on it: tables, forms, record pages, the pipeline board, the dashboard and its charts, dialogs, the search palette, menus, toasts and the not-found and error pages.
@@ -187,7 +187,7 @@ sequenceDiagram
 
 `T10` Status chip colours: Lead Cerulean, Qualified Marigold, Customer Sea Green. Stage chips: New Cerulean, Qualified Marigold, Proposal Coral, Negotiation Midnight, Won Sea Green, Lost grey. Chips and small coloured text use a darker shade of the same hue where the brand colour fails contrast (Cerulean `#0F7799`, Raspberry `#C43A5B`, Sea Green `#037C5D`, Marigold `#8A6825`, Coral `#A15B46`); the exact brand colours are used for charts, large fills and the active-section marker.
 
-`T11` **Colours in dark mode.** Chips and large fills keep their light-mode colours and text, so a chip reads the same in both modes. Small coloured text on a dark surface uses a lighter shade instead of the darker one: Sea Green `#06D6A0`, Marigold `#FFC145`, Coral `#F78C6B`, Cerulean `#4FB3D9`, Raspberry `#FF7B98`; secondary text is `#8FA9B2`. Midnight is too close to black to show as a fill on a dark surface, so wherever it is a fill (the Negotiation stage in chips, charts and the board, toasts, chart tooltips, the welcome banner, the Quick add button and chosen toggles) dark mode uses Deep Teal `#2A6478`, still with white text. On Deep Teal, a toast's Sea Green action and icon use `#8FF5D6` and its Coral icon `#FFB59E`.
+`T11` **Colours in dark mode.** Chips and large fills keep their light-mode colours and text, so a chip reads the same in both modes. Small coloured text on a dark surface uses a lighter shade instead of the darker one: Sea Green `#06D6A0`, Marigold `#FFC145`, Coral `#F78C6B`, Cerulean `#4FB3D9`, Raspberry `#FF7B98`; secondary text is `#8FA9B2`. Midnight is too close to black to show as a fill on a dark surface, so wherever it is a fill (the Negotiation stage in chips, charts and the board, toasts, chart tooltips, the welcome banner, the Quick add button and chosen toggles) dark mode uses Deep Teal `#2A6478`, still with white text, and the logo tile uses it too. Midnight as a line (the Won by month line) uses Sea Mist ink instead. The faint part of a chart bar (the rest of the value) is drawn at 50% strength in dark mode, against 30% in light, so it still shows on black. On Deep Teal, a toast's Sea Green action and icon use `#8FF5D6` and its Coral icon `#FFB59E`.
 
 ## 6. Forms
 
@@ -251,7 +251,7 @@ flowchart TD
 ## 7. Screens
 
 ### 7.1 Dashboard
-The landing page: how sales are going at a glance. Top to bottom, in white panels on a grid:
+The landing page: how sales are going at a glance. Top to bottom, in panels on a grid:
 
 1. `D1` **Welcome banner** (first run, until dismissed): "This is sample data so you can look around. Reset it any time with `npm run seed`, or start fresh by archiving what you don't need." Dismiss button; the dismissal is stored in the database so it survives a refresh and a restart. The banner waits for the settings, so it never flashes, and doesn't show if they fail to load.
 2. `D2` **Four figures**: Open pipeline value, Expected revenue, Won this month (count and value), Deals running late (count, links to Deals filtered to late).

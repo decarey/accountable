@@ -10,6 +10,7 @@ Read `docs/spec.md` first. It describes the whole product as it stands today: th
 - `docs/changes/<branch name>/`: one folder per change, named after its branch, holding
   - `intent.md`: what the change is for and why
   - `plan.md`: the files that change, the order of work, the risks and the proof
+- `docs/STANDARDS.md`: how code in this repo must be written. Follow it in every change. It is the person's own file: don't edit it, suggest changes instead
 - `docs/TECH_STACK.md`: the stack
 - `docs/STATUS.md`: what's done so far, and how to run the app
 - `docs/review.md`: the review policy every change is checked against

@@ -2,16 +2,19 @@
 
 **MVP complete. All 10 phases are done.** Accountable is a small sales CRM that runs on one computer: a dashboard with charts, a pipeline board, deals, contacts and organizations with search, sort, paging and archive, a timeline and follow-ups on every record, Quick add, global search and keyboard shortcuts. The build followed section 2 of its plan (`docs/changes/mvp/plan.md`) in order, with the spec frozen as committed in `ec69874`. Calls where that spec was silent are in `docs/changes/mvp/DECISIONS.md`; they are now folded into `docs/spec.md`, which describes the product as it stands.
 
-Proof: `npm test` runs the static checks, 353 pytest, 246 Vitest and 121 Playwright tests in Chrome, and fails unless every one of the 119 spec IDs has a test or a manual entry (`scripts/check-trace.mjs --strict`). The manual checks are below.
+Proof: `npm run check` runs gitleaks, then `npm test`, which runs the static checks, 353 pytest, 262 Vitest and 121 Playwright tests in Chrome, and fails unless every one of the 119 spec IDs has a test or a manual entry (`scripts/check-trace.mjs --strict`). The manual checks are below.
 
 ## How to run it
 
-You need Node 24 or later, `uv` and Google Chrome. Python 3.12 is fetched by `uv` the first time.
+You need Node 24 or later, `uv`, Google Chrome and gitleaks (`brew install gitleaks`). Python 3.12 is fetched by `uv` the first time.
 
 ```
 npm install        # once
 npm run dev        # backend on http://127.0.0.1:8000, app on http://127.0.0.1:5173
+npm run check      # gitleaks, then npm test with 80% coverage; run before calling work done
+npm run check:quick  # the same without Playwright
 npm test           # static checks, then pytest, Vitest and Playwright; nothing else needs to be running
+npm run format     # fix formatting (Prettier and ruff format)
 npm run seed       # reset the database to the sample data: shows what it will delete, asks, backs up, resets
 npm run seed -- --yes     # same without the question
 npm run seed -- --large   # also adds about 5,000 organizations, contacts and deals
@@ -94,6 +97,7 @@ The database is `data/accountable.db` (set `DATABASE_URL` to use another). A new
 - Review fixes after phase 10 (`docs/review.md`): numbers too large for the database no longer crash the API (`AMB-79`), a contact can't be moved away from deals it is the main contact on (`AMB-78`), and the API refuses requests that arrive under any host but this computer's own (`AMB-80`). Tests added: 20 pytest (`test_limits.py`, `test_security.py`, three in `test_contacts.py`), 2 Vitest, 1 Playwright. The review's smaller points were fixed too: a website can't carry a user name or password (`AMB-82`), an entry on a contact and a deal needs them in the same organization (`AMB-81`), and a timeline cut at 500 says so (`AMB-83`); 6 pytest and 2 Vitest tests. The note about `.mcp.json` was a misreading: it is listed in `.prettierignore`, not `.gitignore`, so there was no conflict.
 - Two more review rounds (`docs/reviews/review-2.md`, `review-3.md`), each written before its fixes, with the decisions in `AMB-84` to `AMB-97`. Fixed: a long search or an extreme date no longer crashes the API, accented names are duplicates and sort and search by case like any other, simultaneous renames give a 409, the database and its backups are private to the account, the API docs page (which loaded a script from a public site) is off unless `API_DOCS=1`, every API answer (including an unexpected error) carries framing and sniffing headers, control characters and invisible-only names are refused, dates must be 1990 to 2100, an email can't carry link parameters, a screen that fails shows a message instead of a blank page, Quick add logs once per save, and a request body over 1 MB is refused. Tests added: about 44 pytest, 17 Vitest, 5 Playwright (`hardening.spec.ts`). **Not done:** the Python dependency audit (the permission check refused the tool), and the two unique indexes still fold only A to Z.
 - Docs reorganized for future changes: `docs/spec.md` rewritten to describe the whole product as it stands (problem, users, priorities, constraints and every behaviour, including the readings from the MVP's decisions file), with the same 119 IDs. The MVP's intent, plan and decisions moved to `docs/changes/mvp/`. Each change now gets `docs/changes/<branch name>/` with its own `intent.md` and `plan.md`. No code changed.
+- `npm run check` and `npm run check:quick` (Harness, Week 1 Day 4). `check` runs gitleaks over the history and every file git would commit (the git-ignored `.env` is never scanned), then `npm test`, which now also runs ty, the jsx-a11y recommended rules (the `-x` fork, which supports ESLint 10), a complexity limit of 15 (ESLint `complexity`, ruff `C901`), and pytest and Vitest with at least 80% coverage on every measure. `check:quick` leaves out Playwright. `npm run format` runs Prettier and ruff format. Agreed with the person: `jsx-a11y no-autofocus` is off, because the log box is focused on purpose (`TL1`, `TL4`); the two SearchSelect options keep their click handler with a disable comment, because the combobox input handles their keys. Fixed what the checks found without loosening a rule: the form keys (Ctrl or Cmd+Enter, Esc) moved from the `<form>` onto the fields, the funnel bands became buttons, the board card's role is explicit, and the functions over the limit were split (`_clean` in contacts and deals is now a table of per-field rules via `apply_rules`, the seed is a `_SampleData` class and gives byte-identical data, the board's drag rules moved to `features/pipeline/drag.ts` with 16 new Vitest tests, the dialogs share `FormFooter`, and the test summary script is in smaller pieces with identical output).
 
 ## Manual checks (phase 10, real Chrome)
 

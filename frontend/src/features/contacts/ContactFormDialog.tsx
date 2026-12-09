@@ -4,9 +4,9 @@ import { Controller, useForm } from 'react-hook-form'
 import { Link } from 'react-router-dom'
 import { useOrganizationLookup } from '../../api/lookups'
 import { duplicateOf, fieldErrorsOf, messageOf } from '../../api/errors'
-import { Button } from '../../components/Button'
 import { Dialog } from '../../components/Dialog'
 import { TextField } from '../../components/form/Field'
+import { FormFooter } from '../../components/form/FormFooter'
 import { SearchSelect } from '../../components/form/SearchSelect'
 import { useToast } from '../../components/Toast'
 import { routes } from '../../lib/routes'
@@ -118,14 +118,12 @@ function ContactForm({
       title={editing ? 'Edit contact' : 'Add contact'}
       onSubmit={onSubmit}
       footer={
-        <>
-          <Button onClick={() => onOpenChange(false)} disabled={save.isPending}>
-            Cancel
-          </Button>
-          <Button type="submit" variant="primary" disabled={save.isPending}>
-            {save.isPending ? 'Saving…' : editing ? 'Save changes' : 'Add contact'}
-          </Button>
-        </>
+        <FormFooter
+          editing={editing !== null}
+          pending={save.isPending}
+          addLabel="Add contact"
+          onCancel={() => onOpenChange(false)}
+        />
       }
     >
       <div className="flex flex-col gap-4">

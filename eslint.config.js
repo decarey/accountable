@@ -2,6 +2,7 @@ import js from '@eslint/js'
 import boundaries from 'eslint-plugin-boundaries'
 import reactHooks from 'eslint-plugin-react-hooks'
 import globals from 'globals'
+import jsxA11y from 'eslint-plugin-jsx-a11y-x'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
@@ -18,6 +19,7 @@ export default tseslint.config(
       'data/**',
       '**/test-results/**',
       'test-reports/**',
+      'coverage/**',
       '**/playwright-report/**',
       'frontend/src/api/schema.d.ts',
     ],
@@ -34,6 +36,17 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks },
     rules: { ...reactHooks.configs.flat.recommended.rules },
   },
+  // Accessibility rules for the screens (jsx-a11y's recommended set; the -x fork supports ESLint 10).
+  { ...jsxA11y.configs.recommended, files: ['frontend/src/**/*.tsx'] },
+  {
+    files: ['frontend/src/**/*.tsx'],
+    rules: {
+      // The log box is focused when it opens, so typing starts at once: the daily loop (spec TL1, TL4).
+      'jsx-a11y-x/no-autofocus': 'off',
+    },
+  },
+  // No function may be harder to follow than this (docs/STANDARDS.md). ruff's C901 uses the same limit.
+  { rules: { complexity: ['error', 15] } },
   {
     files: ['e2e/**/*.ts', 'frontend/vite.config.ts', 'playwright.config.ts'],
     languageOptions: { globals: globals.node },

@@ -56,7 +56,6 @@ export function LogForm({
         event.preventDefault()
         log()
       }}
-      onKeyDown={(event) => submitOnShortcut(event, log)}
       className="mb-5 rounded-control bg-page/60 p-3"
     >
       <ActivityFields
@@ -67,6 +66,7 @@ export function LogForm({
         }}
         error={error}
         descriptionRef={box}
+        onKeyDown={(event) => submitOnShortcut(event, log)}
         autoFocus
         idPrefix={`log-${scope.kind}-${scope.id}`}
       />

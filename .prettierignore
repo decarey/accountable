@@ -9,6 +9,7 @@ docs
 data
 test-results
 test-reports
+coverage
 playwright-report
 uv.lock
 package-lock.json

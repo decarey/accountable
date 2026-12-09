@@ -110,9 +110,7 @@ export function DataTable<T extends { id: number }>(props: DataTableProps<T>) {
     getRowId: (row) => String(row.id),
   })
 
-  const searchActive = params.q.trim() !== ''
-  const empty = !isLoading && !isError && rows !== undefined && rows.length === 0
-  const noneAtAll = empty && !searchActive && !hasFilters && params.page === 1
+  const { empty, noneAtAll } = emptinessOf(rows, isLoading || isError, params, hasFilters)
 
   const bodyRef = useRef<HTMLTableSectionElement>(null)
 
@@ -144,37 +142,15 @@ export function DataTable<T extends { id: number }>(props: DataTableProps<T>) {
         </div>
       )}
 
-      {noneAtAll ? (
-        <EmptyState
+      {empty ? (
+        <EmptyTable
           compact={compact}
-          title={`No ${nounPlural} yet.`}
-          text={`Add the first one.`}
-          action={
-            <button
-              type="button"
-              onClick={onAdd}
-              className="rounded-control bg-sea-green px-4 py-2.5 text-[0.92rem] font-medium text-midnight transition-colors hover:bg-sea-green/85"
-            >
-              {addLabel}
-            </button>
-          }
-        />
-      ) : empty ? (
-        <EmptyState
-          compact={compact}
-          title={searchActive ? `Nothing matches '${params.q.trim()}'.` : `No ${nounPlural} match.`}
-          text={searchActive ? undefined : 'Try changing the filters.'}
-          action={
-            searchActive ? (
-              <button
-                type="button"
-                onClick={params.clearSearch}
-                className="rounded-control bg-page px-4 py-2.5 text-[0.92rem] font-medium text-midnight transition-colors hover:bg-sea-mist/60"
-              >
-                Clear search
-              </button>
-            ) : undefined
-          }
+          noneAtAll={noneAtAll}
+          query={params.q.trim()}
+          nounPlural={nounPlural}
+          addLabel={addLabel}
+          onAdd={onAdd}
+          onClearSearch={params.clearSearch}
         />
       ) : isError ? (
         <ErrorState message={`The ${nounPlural} didn't load.`} onRetry={onRetry} />
@@ -244,43 +220,132 @@ export function DataTable<T extends { id: number }>(props: DataTableProps<T>) {
                 ))}
               </thead>
               <tbody ref={bodyRef}>
-                {isLoading || rows === undefined
-                  ? Array.from({ length: 8 }, (_, index) => (
-                      <tr key={index} aria-hidden="true">
-                        {columns.map((_, cell) => (
-                          <td key={cell} className="px-3 py-3.5">
-                            <Skeleton className="h-4 w-full max-w-40" />
-                          </td>
-                        ))}
-                        <td className="px-3 py-3.5" />
-                      </tr>
+                {isLoading || rows === undefined ? (
+                  <SkeletonRows columns={columns.length} />
+                ) : (
+                  table
+                    .getRowModel()
+                    .rows.map((row, index) => (
+                      <TableRow
+                        key={row.id}
+                        row={row}
+                        index={index}
+                        highlighted={highlightId === row.original.id}
+                        onOpen={() => onOpen(row.original)}
+                        onKeyDown={onRowKeyDown}
+                        name={rowName(row.original)}
+                        noun={noun}
+                        compact={compact}
+                        onEdit={() => onEdit(row.original)}
+                        onDelete={() => onDelete(row.original)}
+                      />
                     ))
-                  : table
-                      .getRowModel()
-                      .rows.map((row, index) => (
-                        <TableRow
-                          key={row.id}
-                          row={row}
-                          index={index}
-                          highlighted={highlightId === row.original.id}
-                          onOpen={() => onOpen(row.original)}
-                          onKeyDown={onRowKeyDown}
-                          name={rowName(row.original)}
-                          noun={noun}
-                          compact={compact}
-                          onEdit={() => onEdit(row.original)}
-                          onDelete={() => onDelete(row.original)}
-                        />
-                      ))}
+                )}
               </tbody>
             </table>
           </div>
-          {compact && (total ?? 0) <= PAGE_SIZE ? null : (
+          {needsPager(compact, total) ? (
             <Pager params={params} total={total} count={rows?.length ?? 0} loading={isLoading} />
-          )}
+          ) : null}
         </>
       )}
     </div>
+  )
+}
+
+/**
+ * T7: `empty` is a loaded page with no rows; `noneAtAll` is when that is because there are no
+ * records yet, rather than because a search or filter matched nothing.
+ */
+function emptinessOf(
+  rows: unknown[] | undefined,
+  notLoaded: boolean,
+  params: { q: string; page: number },
+  hasFilters: boolean,
+) {
+  const empty = !notLoaded && rows !== undefined && rows.length === 0
+  const narrowed = params.q.trim() !== '' || hasFilters || params.page !== 1
+  return { empty, noneAtAll: empty && !narrowed }
+}
+
+/** A compact table that fits on one page has no pager. */
+function needsPager(compact: boolean, total: number | undefined): boolean {
+  return !compact || (total ?? 0) > PAGE_SIZE
+}
+
+/** Placeholder rows while the first page loads (R8: skeletons, not spinners). */
+function SkeletonRows({ columns }: { columns: number }) {
+  return Array.from({ length: 8 }, (_, index) => (
+    <tr key={index} aria-hidden="true">
+      {Array.from({ length: columns }, (_, cell) => (
+        <td key={cell} className="px-3 py-3.5">
+          <Skeleton className="h-4 w-full max-w-40" />
+        </td>
+      ))}
+      <td className="px-3 py-3.5" />
+    </tr>
+  ))
+}
+
+/** T7: no records at all, with the button to add the first; or no matches, with Clear search. */
+function EmptyTable({
+  compact,
+  noneAtAll,
+  query,
+  nounPlural,
+  addLabel,
+  onAdd,
+  onClearSearch,
+}: {
+  compact: boolean
+  noneAtAll: boolean
+  query: string
+  nounPlural: string
+  addLabel: string
+  onAdd: () => void
+  onClearSearch: () => void
+}) {
+  if (noneAtAll) {
+    return (
+      <EmptyState
+        compact={compact}
+        title={`No ${nounPlural} yet.`}
+        text={`Add the first one.`}
+        action={
+          <button
+            type="button"
+            onClick={onAdd}
+            className="rounded-control bg-sea-green px-4 py-2.5 text-[0.92rem] font-medium text-midnight transition-colors hover:bg-sea-green/85"
+          >
+            {addLabel}
+          </button>
+        }
+      />
+    )
+  }
+  if (query === '') {
+    return (
+      <EmptyState
+        compact={compact}
+        title={`No ${nounPlural} match.`}
+        text="Try changing the filters."
+      />
+    )
+  }
+  return (
+    <EmptyState
+      compact={compact}
+      title={`Nothing matches '${query}'.`}
+      action={
+        <button
+          type="button"
+          onClick={onClearSearch}
+          className="rounded-control bg-page px-4 py-2.5 text-[0.92rem] font-medium text-midnight transition-colors hover:bg-sea-mist/60"
+        >
+          Clear search
+        </button>
+      }
+    />
   )
 }
 

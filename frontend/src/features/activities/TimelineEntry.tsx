@@ -34,24 +34,7 @@ export function TimelineEntry({
   const when = whenOf(entry.occurred_at)
   const pending = entry.id < 0 // still being saved
 
-  if (entry.kind !== 'user') {
-    return (
-      <li className="flex items-center gap-3 py-2 text-[0.88rem] text-midnight-soft">
-        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-page">
-          <ArrowRightIcon className="h-4 w-4" />
-        </span>
-        <span>{entry.description}</span>
-        <span className="text-[0.8rem]" title={when.title}>
-          {when.text}
-        </span>
-        {showOwner && entry.deal ? (
-          <Link to={routes.deal(entry.deal.id)} className="text-cerulean-deep hover:underline">
-            {entry.deal.name}
-          </Link>
-        ) : null}
-      </li>
-    )
-  }
+  if (entry.kind !== 'user') return <SystemEntry entry={entry} showOwner={showOwner} />
 
   const Icon = typeIcon[isActivityType(entry.type) ? entry.type : 'note']
   const label = typeLabel[isActivityType(entry.type) ? entry.type : 'note']
@@ -72,27 +55,7 @@ export function TimelineEntry({
               <time dateTime={entry.occurred_at} title={when.title}>
                 {when.text}
               </time>
-              {showOwner && (entry.contact || entry.deal) ? (
-                <>
-                  <span aria-hidden="true">·</span>
-                  {entry.contact ? (
-                    <Link
-                      to={routes.contact(entry.contact.id)}
-                      className="text-cerulean-deep hover:underline"
-                    >
-                      {entry.contact.name}
-                    </Link>
-                  ) : null}
-                  {entry.deal ? (
-                    <Link
-                      to={routes.deal(entry.deal.id)}
-                      className="text-cerulean-deep hover:underline"
-                    >
-                      {entry.deal.name}
-                    </Link>
-                  ) : null}
-                </>
-              ) : null}
+              {showOwner ? <EntryOwners entry={entry} /> : null}
             </div>
             <p className="mt-0.5 break-words whitespace-pre-wrap">{entry.description}</p>
             <div className="mt-1.5 flex flex-wrap items-center gap-2">
@@ -120,6 +83,47 @@ export function TimelineEntry({
         </div>
       ) : null}
     </li>
+  )
+}
+
+/** A stage move: quieter than a user entry, with no actions. */
+function SystemEntry({ entry, showOwner }: { entry: Activity; showOwner: boolean }) {
+  const when = whenOf(entry.occurred_at)
+  return (
+    <li className="flex items-center gap-3 py-2 text-[0.88rem] text-midnight-soft">
+      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-page">
+        <ArrowRightIcon className="h-4 w-4" />
+      </span>
+      <span>{entry.description}</span>
+      <span className="text-[0.8rem]" title={when.title}>
+        {when.text}
+      </span>
+      {showOwner && entry.deal ? (
+        <Link to={routes.deal(entry.deal.id)} className="text-cerulean-deep hover:underline">
+          {entry.deal.name}
+        </Link>
+      ) : null}
+    </li>
+  )
+}
+
+/** AMB-17: on an organization page, links to the contact and deal an entry belongs to. */
+function EntryOwners({ entry }: { entry: Activity }) {
+  if (!entry.contact && !entry.deal) return null
+  return (
+    <>
+      <span aria-hidden="true">·</span>
+      {entry.contact ? (
+        <Link to={routes.contact(entry.contact.id)} className="text-cerulean-deep hover:underline">
+          {entry.contact.name}
+        </Link>
+      ) : null}
+      {entry.deal ? (
+        <Link to={routes.deal(entry.deal.id)} className="text-cerulean-deep hover:underline">
+          {entry.deal.name}
+        </Link>
+      ) : null}
+    </>
   )
 }
 
@@ -195,12 +199,6 @@ function EditForm({ entry, onDone }: { entry: Activity; onDone: () => void }) {
         event.preventDefault()
         save()
       }}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') {
-          event.stopPropagation()
-          onDone()
-        } else submitOnShortcut(event, save)
-      }}
     >
       <ActivityFields
         draft={draft}
@@ -210,6 +208,12 @@ function EditForm({ entry, onDone }: { entry: Activity; onDone: () => void }) {
         }}
         error={error}
         descriptionRef={box}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.stopPropagation()
+            onDone()
+          } else submitOnShortcut(event, save)
+        }}
         autoFocus
         idPrefix={`edit-${entry.id}`}
       />

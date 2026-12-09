@@ -165,7 +165,6 @@ function Entry({
         event.preventDefault()
         log()
       }}
-      onKeyDown={(event) => submitOnShortcut(event, log)}
       className="flex flex-col gap-4"
     >
       <p className="flex items-center justify-between gap-3 rounded-control bg-page px-3.5 py-2.5">
@@ -186,6 +185,7 @@ function Entry({
           if (patch.description !== undefined) setError(null)
         }}
         error={error}
+        onKeyDown={(event) => submitOnShortcut(event, log)}
         autoFocus
         idPrefix="quick-add"
       />

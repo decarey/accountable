@@ -10,11 +10,13 @@
   ],
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "check": "node scripts/check.mjs",
+    "check:quick": "node scripts/check.mjs --quick",
     "test": "node scripts/test.mjs",
     "seed": "node scripts/seed.mjs",
     "lint": "eslint . && prettier --check .",
-    "format": "prettier --write .",
-    "typecheck": "npm run typecheck --workspace frontend && tsc -p e2e && uv run ruff check backend && uv run ruff format --check backend && uv run pyright",
+    "format": "prettier --write . && uv run ruff format backend",
+    "typecheck": "npm run typecheck --workspace frontend && tsc -p e2e && uv run ruff check backend && uv run ruff format --check backend && uv run pyright && uv run ty check backend",
     "types": "node scripts/gen-types.mjs",
     "trace": "node scripts/check-trace.mjs",
     "e2e": "playwright test --config e2e/playwright.config.ts"
@@ -28,6 +30,7 @@
     "eslint": "^10.16.0",
     "eslint-import-resolver-node": "^0.4.0",
     "eslint-plugin-boundaries": "^7.4.5",
+    "eslint-plugin-jsx-a11y-x": "^0.2.1",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "openapi-typescript": "^7.13.0",

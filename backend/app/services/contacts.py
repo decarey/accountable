@@ -16,7 +16,7 @@ from app.schemas.common import ArchiveCounts, Page
 from app.schemas.contacts import ContactCreate, ContactRead, ContactUpdate, OrganizationRef
 from app.services import archive
 from app.services.listing import ListParams, fetch_page, search_filter, sort_clauses
-from app.services.validation import tidy
+from app.services.validation import Rule, apply_rules, keep, name_rule, tidy
 
 WHAT = "contact"
 NAME_LIMIT = 120
@@ -119,63 +119,58 @@ def _check_organization(connection: Connection, organization_id: int | None) -> 
         raise Invalid({"organization_id": "Choose an organization from the list."})
 
 
+def _email_rule(value: str | None) -> tuple[str | None, str | None]:
+    """F-CON2: empty clears it; otherwise it must look like an email."""
+    email, problem = tidy(value)
+    if not email and not problem:
+        return None, None
+    if problem or len(email) > EMAIL_LIMIT or not _EMAIL.match(email):
+        return email, "Enter an email like name@example.com."
+    return email, None
+
+
+def _phone_rule(value: str | None) -> tuple[str | None, str | None]:
+    """F-CON3: empty clears it; otherwise digits, spaces and + - ( ) only."""
+    phone = (value or "").strip()
+    if not phone:
+        return None, None
+    if len(phone) > PHONE_LIMIT or not _PHONE.match(phone):
+        return phone, "Use digits, spaces and + - ( ) only."
+    return phone, None
+
+
+def _job_title_rule(value: str | None) -> tuple[str | None, str | None]:
+    """F-CON4: optional; empty clears it."""
+    title, problem = tidy(value)
+    if problem:
+        return title, problem
+    if len(title) > NAME_LIMIT:
+        return title, f"Use {NAME_LIMIT} characters or fewer."
+    return title or None, None
+
+
+def _status_rule(value: str | None) -> tuple[str, str | None]:
+    """F-CON6: one of the three statuses, in any case."""
+    status = (value or "").strip().lower()
+    if status not in CONTACT_STATUSES:
+        return status, "Choose Lead, Qualified or Customer."
+    return status, None
+
+
+_RULES: dict[str, Rule] = {
+    "name": name_rule("contact", NAME_LIMIT),
+    "email": _email_rule,
+    "phone": _phone_rule,
+    "job_title": _job_title_rule,
+    "status": _status_rule,
+    "organization_id": keep,  # checked against the database by _check_organization
+}
+
+
 def _clean(values: dict[str, Any]) -> dict[str, Any]:
     """Apply the field rules to the fields that were sent. Null or empty clears an optional field;
     the name can never be empty."""
-    problems: dict[str, str] = {}
-    cleaned: dict[str, Any] = {}
-
-    if "name" in values:
-        name, problem = tidy(values.get("name"))
-        if problem:
-            problems["name"] = problem
-        elif not name:
-            problems["name"] = "Add a name for this contact."
-        elif len(name) > NAME_LIMIT:
-            problems["name"] = f"Use {NAME_LIMIT} characters or fewer."
-        else:
-            cleaned["name"] = name
-
-    if "email" in values:
-        email, problem = tidy(values["email"])
-        if not email and not problem:
-            cleaned["email"] = None
-        elif problem or len(email) > EMAIL_LIMIT or not _EMAIL.match(email):
-            problems["email"] = "Enter an email like name@example.com."
-        else:
-            cleaned["email"] = email
-
-    if "phone" in values:
-        phone = (values["phone"] or "").strip()
-        if not phone:
-            cleaned["phone"] = None
-        elif len(phone) > PHONE_LIMIT or not _PHONE.match(phone):
-            problems["phone"] = "Use digits, spaces and + - ( ) only."
-        else:
-            cleaned["phone"] = phone
-
-    if "job_title" in values:
-        title, problem = tidy(values["job_title"])
-        if problem:
-            problems["job_title"] = problem
-        elif len(title) > NAME_LIMIT:
-            problems["job_title"] = f"Use {NAME_LIMIT} characters or fewer."
-        else:
-            cleaned["job_title"] = title or None
-
-    if "status" in values:
-        status = (values["status"] or "").strip().lower()
-        if status not in CONTACT_STATUSES:
-            problems["status"] = "Choose Lead, Qualified or Customer."
-        else:
-            cleaned["status"] = status
-
-    if "organization_id" in values:
-        cleaned["organization_id"] = values["organization_id"]
-
-    if problems:
-        raise Invalid(problems)
-    return cleaned
+    return apply_rules(values, _RULES)
 
 
 def _refuse_leaving_deals_behind(

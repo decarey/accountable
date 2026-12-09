@@ -9,7 +9,7 @@ import { ACTIVITY_TYPES, type ActivityType, typeLabel } from './type'
 const control =
   'rounded-control bg-page px-3 py-2 text-[0.9rem] text-midnight transition-shadow focus:bg-white focus:shadow-[0_0_0_2px_var(--color-cerulean)] focus:outline-none'
 
-/** TL1: Cmd or Ctrl+Enter submits from anywhere in the form. Returns true when it did. */
+/** TL1: Cmd or Ctrl+Enter submits from the text box or a date field. Returns true when it did. */
 export function submitOnShortcut(event: KeyboardEvent, submit: () => void): boolean {
   if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
     event.preventDefault()
@@ -28,6 +28,7 @@ export function ActivityFields({
   onChange,
   error,
   descriptionRef,
+  onKeyDown,
   autoFocus = false,
   placeholder = 'What happened? For example: Sam confirmed the budget.',
   idPrefix,
@@ -36,6 +37,8 @@ export function ActivityFields({
   onChange: (patch: Partial<ActivityDraft>) => void
   error?: string | null
   descriptionRef?: Ref<HTMLTextAreaElement>
+  /** The form's keys (Cmd or Ctrl+Enter, and Esc where it cancels), on each field that takes typing. */
+  onKeyDown?: (event: KeyboardEvent) => void
   autoFocus?: boolean
   placeholder?: string
   idPrefix: string
@@ -62,6 +65,7 @@ export function ActivityFields({
           aria-describedby={error ? messageId : undefined}
           rows={3}
           autoFocus={autoFocus}
+          onKeyDown={onKeyDown}
           placeholder={placeholder}
           value={draft.description}
           onChange={(event) => onChange({ description: event.target.value })}
@@ -110,6 +114,7 @@ export function ActivityFields({
             max={`${MAX_YEAR}-12-31`}
             value={draft.followUp}
             onChange={(event) => onChange({ followUp: event.target.value })}
+            onKeyDown={onKeyDown}
             className={clsx(control, 'py-1 text-[0.85rem]')}
           />
         </div>
@@ -123,6 +128,7 @@ export function ActivityFields({
                 max={`${MAX_YEAR}-12-31T23:59`}
                 value={draft.when || nowLocalInput()}
                 onChange={(event) => onChange({ when: event.target.value })}
+                onKeyDown={onKeyDown}
                 className={clsx(control, 'py-1 text-[0.85rem]')}
               />
               <button

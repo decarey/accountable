@@ -183,7 +183,7 @@ describe('dashboard', () => {
     renderWithProviders(<DashboardScreen />)
     const funnel = within(await screen.findByRole('region', { name: 'Pipeline funnel' }))
     const bands = funnel.getAllByRole('listitem')
-    expect(bands.map((b) => b.getAttribute('aria-label'))).toEqual([
+    expect(bands.map((b) => within(b).getByRole('button').getAttribute('aria-label'))).toEqual([
       'New: $1,681,600, 9 deals',
       'Qualified: $1,316,300, 7 deals',
       'Proposal: $1,000,000, 5 deals',

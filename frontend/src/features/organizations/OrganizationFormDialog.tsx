@@ -3,9 +3,9 @@ import { useId, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Link } from 'react-router-dom'
 import { duplicateOf, fieldErrorsOf, messageOf } from '../../api/errors'
-import { Button } from '../../components/Button'
 import { Dialog } from '../../components/Dialog'
 import { TextAreaField, TextField } from '../../components/form/Field'
+import { FormFooter } from '../../components/form/FormFooter'
 import { useToast } from '../../components/Toast'
 import { formatNumber } from '../../lib/format'
 import { routes } from '../../lib/routes'
@@ -110,14 +110,12 @@ function OrganizationForm({
       title={editing ? 'Edit organization' : 'Add organization'}
       onSubmit={onSubmit}
       footer={
-        <>
-          <Button onClick={() => onOpenChange(false)} disabled={save.isPending}>
-            Cancel
-          </Button>
-          <Button type="submit" variant="primary" disabled={save.isPending}>
-            {save.isPending ? 'Saving…' : editing ? 'Save changes' : 'Add organization'}
-          </Button>
-        </>
+        <FormFooter
+          editing={editing !== null}
+          pending={save.isPending}
+          addLabel="Add organization"
+          onCancel={() => onOpenChange(false)}
+        />
       }
     >
       <div className="flex flex-col gap-4">

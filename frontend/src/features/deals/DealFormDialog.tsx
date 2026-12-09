@@ -3,9 +3,9 @@ import { useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { fieldErrorsOf, messageOf } from '../../api/errors'
 import { useContactLookup, useOrganizationLookup } from '../../api/lookups'
-import { Button } from '../../components/Button'
 import { Dialog } from '../../components/Dialog'
 import { TextField } from '../../components/form/Field'
+import { FormFooter } from '../../components/form/FormFooter'
 import { SearchSelect } from '../../components/form/SearchSelect'
 import { useToast } from '../../components/Toast'
 import { MAX_YEAR, MIN_YEAR, todayIso } from '../../lib/dates'
@@ -30,18 +30,47 @@ export type DealFormDialogProps = {
 }
 
 function valuesOf(deal: Deal | null, props: DealFormDialogProps): DealFormInput {
-  const stage = deal?.stage ?? props.fixedStage ?? 'New'
+  return deal ? editValues(deal) : addValues(props)
+}
+
+/** The form for a deal being edited starts from what is saved. */
+function editValues(deal: Deal): DealFormInput {
   return {
-    name: deal?.name ?? '',
-    organization_id: deal ? deal.organization_id : (props.presetOrganization?.id ?? null),
-    contact_id: deal ? (deal.contact?.id ?? null) : (props.presetContact?.id ?? null),
-    stage: isStage(stage) ? stage : 'New',
-    value: deal ? centsToInput(deal.value_cents) : '',
-    probability: String(
-      deal ? deal.probability : STAGE_PROBABILITY[isStage(stage) ? stage : 'New'],
-    ),
-    close_date: deal?.close_date ?? '',
+    name: deal.name,
+    organization_id: deal.organization_id,
+    contact_id: deal.contact?.id ?? null,
+    stage: isStage(deal.stage) ? deal.stage : 'New',
+    value: centsToInput(deal.value_cents),
+    probability: String(deal.probability),
+    close_date: deal.close_date ?? '',
   }
+}
+
+/** A new deal starts from what the page already knows: its organization, contact or column. */
+function addValues(props: DealFormDialogProps): DealFormInput {
+  const stage = props.fixedStage ?? 'New'
+  return {
+    name: '',
+    organization_id: props.presetOrganization?.id ?? null,
+    contact_id: props.presetContact?.id ?? null,
+    stage,
+    value: '',
+    probability: String(STAGE_PROBABILITY[stage]),
+    close_date: '',
+  }
+}
+
+/** The names shown in the two pickers before anything is chosen. */
+function initialLabels(deal: Deal | null, props: DealFormDialogProps) {
+  return {
+    organization: deal?.organization?.name ?? props.presetOrganization?.name,
+    contact: deal?.contact?.name ?? props.presetContact?.name,
+  }
+}
+
+/** F-DEAL7: a soft warning only. Saving is never blocked by it. */
+function closeDateHasPassed(stage: string, closeDate: string): boolean {
+  return isOpen(stage) && closeDate !== '' && closeDate < todayIso()
 }
 
 /** F-GEN1: one dialog for Add and Edit, mounted only while open so it starts fresh every time. */
@@ -50,16 +79,17 @@ export function DealFormDialog(props: DealFormDialogProps) {
 }
 
 function DealForm(props: DealFormDialogProps) {
-  const { open, onOpenChange, deal, presetOrganization, presetContact, fixedStage, onSaved } = props
+  const { open, onOpenChange, deal, fixedStage, onSaved } = props
   const editing = deal ?? null
+  const labels = initialLabels(editing, props)
   const toast = useToast()
   const save = useSaveDeal(editing?.id ?? null)
   const [formError, setFormError] = useState<string | null>(null)
   const [probabilityTouched, setProbabilityTouched] = useState(false)
   const [orgText, setOrgText] = useState('')
   const [contactText, setContactText] = useState('')
-  const [orgLabel, setOrgLabel] = useState(editing?.organization?.name ?? presetOrganization?.name)
-  const [contactLabel, setContactLabel] = useState(editing?.contact?.name ?? presetContact?.name)
+  const [orgLabel, setOrgLabel] = useState(labels.organization)
+  const [contactLabel, setContactLabel] = useState(labels.contact)
   const [addingOrganization, setAddingOrganization] = useState(false)
 
   const form = useForm<DealFormInput, unknown, DealFormValues>({
@@ -76,8 +106,7 @@ function DealForm(props: DealFormDialogProps) {
   const organizations = useOrganizationLookup(orgText)
   const contacts = useContactLookup(contactText, organizationId)
 
-  // F-DEAL7: a soft warning only. Saving is never blocked by it.
-  const closeDatePassed = isOpen(stage) && closeDate !== '' && closeDate < todayIso()
+  const closeDatePassed = closeDateHasPassed(stage, closeDate)
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null)
@@ -131,14 +160,12 @@ function DealForm(props: DealFormDialogProps) {
         title={editing ? 'Edit deal' : 'Add deal'}
         onSubmit={onSubmit}
         footer={
-          <>
-            <Button onClick={() => onOpenChange(false)} disabled={save.isPending}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" disabled={save.isPending}>
-              {save.isPending ? 'Saving…' : editing ? 'Save changes' : 'Add deal'}
-            </Button>
-          </>
+          <FormFooter
+            editing={editing !== null}
+            pending={save.isPending}
+            addLabel="Add deal"
+            onCancel={() => onOpenChange(false)}
+          />
         }
       >
         <div className="flex flex-col gap-4">

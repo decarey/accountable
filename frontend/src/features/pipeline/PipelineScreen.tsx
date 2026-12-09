@@ -15,7 +15,7 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
-import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
+import { sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, messageOf } from '../../api/errors'
 import { Button } from '../../components/Button'
@@ -31,9 +31,8 @@ import { useMoveDeal, usePipeline } from './api'
 import { BoardColumn } from './BoardColumn'
 import { type Board, type Card, idsByStage, nextSibling } from './board'
 import { DealCardView } from './DealCard'
+import { type Origin, dropOf, orderWhileOver, placeOf } from './drag'
 import { DropZones, ZONE_PREFIX } from './DropZones'
-
-type Origin = { stage: string; nextId: number | null }
 
 /** P1: the whole board's figures, above the columns. */
 function Totals({ board }: { board: Board }) {
@@ -111,11 +110,6 @@ export function PipelineScreen() {
     }),
   )
 
-  function containerOf(id: string | number, order: Record<string, number[]>): string | undefined {
-    if (typeof id === 'string' && id in order) return id
-    return Object.keys(order).find((stage) => order[stage]?.includes(Number(id)))
-  }
-
   // The usual dnd-kit approach for several lists: over a zone, the zone; over a column that has
   // cards, the nearest card; over an empty column, the column. While a card has only just crossed
   // into another column the layout is still settling, so the last answer is kept (otherwise the
@@ -159,27 +153,13 @@ export function PipelineScreen() {
   }
 
   function onDragOver({ active, over }: DragOverEvent) {
-    if (!over || String(over.id).startsWith(ZONE_PREFIX)) return
-    const order = held ?? saved
-    const from = containerOf(active.id, order)
-    const to = containerOf(over.id, order)
-    if (!from || !to || from === to) return
-    const source = order[from] ?? []
-    const target = order[to] ?? []
-    const id = Number(active.id)
-    let index = target.length
-    if (!(typeof over.id === 'string' && over.id in order)) {
-      const overIndex = target.indexOf(Number(over.id))
-      const translated = active.rect.current.translated
-      const below = translated ? translated.top > over.rect.top + over.rect.height : false
-      index = overIndex >= 0 ? overIndex + (below ? 1 : 0) : target.length
-    }
+    if (!over) return
+    const translated = active.rect.current.translated
+    const below = translated ? translated.top > over.rect.top + over.rect.height : false
+    const next = orderWhileOver(held ?? saved, active.id, over.id, below)
+    if (!next) return
     recentlyMoved.current = true
-    setHeld({
-      ...order,
-      [from]: source.filter((item) => item !== id),
-      [to]: [...target.slice(0, index), id, ...target.slice(index)],
-    })
+    setHeld(next)
   }
 
   function drop(dealId: number, stage: Stage, beforeId: number | null, from: Origin) {
@@ -216,48 +196,17 @@ export function PipelineScreen() {
   }
 
   function onDragEnd({ active, over }: DragEndEvent) {
-    const dealId = Number(active.id)
     const order = held ?? saved
     const from = origin.current
     setActiveId(null)
     setHeld(null)
     origin.current = null
     if (!over || !from) return
-
-    if (String(over.id).startsWith(ZONE_PREFIX)) {
-      const stage = String(over.id).slice(ZONE_PREFIX.length)
-      if (isStage(stage)) drop(dealId, stage, null, from)
-      return
-    }
-    const column = containerOf(active.id, order)
-    const target = containerOf(over.id, order)
-    if (!column || !target || !isStage(target)) return
-    let list = order[target] ?? []
-    if (column === target) {
-      const oldIndex = list.indexOf(dealId)
-      const newIndex = typeof over.id === 'string' ? list.length - 1 : list.indexOf(Number(over.id))
-      if (oldIndex !== -1 && newIndex !== -1 && oldIndex !== newIndex) {
-        list = arrayMove(list, oldIndex, newIndex)
-      }
-    }
-    const index = list.indexOf(dealId)
-    const beforeId = list[index + 1] ?? null
-    // Dropped where it started: nothing to save.
-    if (target === from.stage && beforeId === from.nextId) return
-    drop(dealId, target, beforeId, from)
+    const target = dropOf(order, active.id, over.id, from)
+    if (target) drop(Number(active.id), target.stage, target.beforeId, from)
   }
 
-  /** Where a card is, in words, for the screen reader (P7). */
-  function placeOf(id: string | number | undefined): string {
-    if (id === undefined) return 'nowhere'
-    if (String(id).startsWith(ZONE_PREFIX))
-      return `the ${String(id).slice(ZONE_PREFIX.length)} zone`
-    const order = held ?? saved
-    const stage = containerOf(id, order)
-    if (!stage) return 'nowhere'
-    if (typeof id === 'string') return `the ${stage} column`
-    return `${stage}, position ${(order[stage]?.indexOf(Number(id)) ?? 0) + 1}`
-  }
+  const where = (id: string | number | undefined) => placeOf(id, held ?? saved)
   const nameOf = (id: string | number) => cards.get(Number(id))?.name ?? 'the deal'
   const announcements = {
     onDragStart: ({ active }: { active: { id: string | number } }) =>
@@ -268,7 +217,7 @@ export function PipelineScreen() {
     }: {
       active: { id: string | number }
       over: { id: string | number } | null
-    }) => `${nameOf(active.id)} is over ${placeOf(over?.id)}.`,
+    }) => `${nameOf(active.id)} is over ${where(over?.id)}.`,
     onDragEnd: ({
       active,
       over,
@@ -277,7 +226,7 @@ export function PipelineScreen() {
       over: { id: string | number } | null
     }) =>
       over
-        ? `Dropped ${nameOf(active.id)} at ${placeOf(over.id)}.`
+        ? `Dropped ${nameOf(active.id)} at ${where(over.id)}.`
         : `${nameOf(active.id)} was put back.`,
     onDragCancel: ({ active }: { active: { id: string | number } }) =>
       `Cancelled. ${nameOf(active.id)} stays where it was.`,

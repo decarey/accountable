@@ -167,6 +167,9 @@ export function SearchSelect({
                 </li>
               ) : (
                 options.map((option, index) => (
+                  // The combobox input handles the keys (arrows, Enter) for every option, as the ARIA
+                  // combobox pattern does; an option never takes focus itself.
+                  // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events
                   <li
                     key={option.id}
                     id={`${listId}-${option.id}`}
@@ -191,6 +194,8 @@ export function SearchSelect({
                 ))
               )}
               {onCreate ? (
+                // Keys come from the combobox input, as for the options above.
+                // eslint-disable-next-line jsx-a11y-x/click-events-have-key-events
                 <li
                   role="option"
                   aria-selected={false}

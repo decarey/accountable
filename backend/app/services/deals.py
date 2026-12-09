@@ -16,7 +16,7 @@ from app.schemas.contacts import OrganizationRef
 from app.schemas.deals import ContactRef, DealCreate, DealRead, DealUpdate
 from app.services import activities, archive
 from app.services.listing import ListParams, fetch_page, search_filter, sort_clauses
-from app.services.validation import date_problem, tidy
+from app.services.validation import Rule, apply_rules, date_problem, keep, name_rule
 
 WHAT = "deal"
 NAME_LIMIT = 120
@@ -123,66 +123,57 @@ def _to_read(row: Row[Any]) -> DealRead:
     )
 
 
+def _organization_rule(value: int | None) -> tuple[int | None, str | None]:
+    """F-DEAL2: required. Whether it exists is checked against the database."""
+    if value is None:
+        return None, "Choose an organization."
+    return value, None
+
+
+def _stage_rule(value: str | None) -> tuple[str | None, str | None]:
+    """F-DEAL4: one of the six stages, in any case, stored as the spec spells it."""
+    stage = (value or "").strip()
+    match = next((s for s in STAGES if s.lower() == stage.lower()), None)
+    if match is None:
+        return None, "Choose a stage."
+    return match, None
+
+
+def _value_rule(value: int | None) -> tuple[int | None, str | None]:
+    """F-DEAL5, R1: whole cents, not negative, at most $10,000,000,000."""
+    if value is None or value < 0:
+        return value, "Enter a value of $0 or more."
+    if value > MAX_VALUE_CENTS:
+        return value, "Enter a value of $10,000,000,000 or less."
+    return value, None
+
+
+def _probability_rule(value: int | None) -> tuple[int | None, str | None]:
+    """F-DEAL6: 0 to 100, or None for the stage's usual one (R6)."""
+    if value is not None and not 0 <= value <= 100:
+        return value, "Enter a probability from 0 to 100."
+    return value, None
+
+
+def _close_date_rule(value: date | None) -> tuple[date | None, str | None]:
+    """F-DEAL7: optional, within the date range every record uses."""
+    return value, date_problem(value)
+
+
+_RULES: dict[str, Rule] = {
+    "name": name_rule("deal", NAME_LIMIT),
+    "organization_id": _organization_rule,
+    "contact_id": keep,  # checked against the organization by A19
+    "stage": _stage_rule,
+    "value_cents": _value_rule,
+    "probability": _probability_rule,
+    "close_date": _close_date_rule,
+}
+
+
 def _clean(values: dict[str, Any]) -> dict[str, Any]:
     """Apply the field rules to the fields that were sent."""
-    problems: dict[str, str] = {}
-    cleaned: dict[str, Any] = {}
-
-    if "name" in values:
-        name, problem = tidy(values.get("name"))
-        if problem:
-            problems["name"] = problem
-        elif not name:
-            problems["name"] = "Add a name for this deal."
-        elif len(name) > NAME_LIMIT:
-            problems["name"] = f"Use {NAME_LIMIT} characters or fewer."
-        else:
-            cleaned["name"] = name
-
-    if "organization_id" in values:
-        if values["organization_id"] is None:
-            problems["organization_id"] = "Choose an organization."
-        else:
-            cleaned["organization_id"] = values["organization_id"]
-
-    if "contact_id" in values:
-        cleaned["contact_id"] = values["contact_id"]
-
-    if "stage" in values:
-        stage = (values["stage"] or "").strip()
-        match = next((s for s in STAGES if s.lower() == stage.lower()), None)
-        if match is None:
-            problems["stage"] = "Choose a stage."
-        else:
-            cleaned["stage"] = match
-
-    if "value_cents" in values:
-        value = values["value_cents"]
-        if value is None or value < 0:
-            problems["value_cents"] = "Enter a value of $0 or more."
-        elif value > MAX_VALUE_CENTS:
-            problems["value_cents"] = "Enter a value of $10,000,000,000 or less."
-        else:
-            cleaned["value_cents"] = value
-
-    if "probability" in values:
-        probability = values["probability"]
-        if probability is None:
-            cleaned["probability"] = None  # means "the stage's usual one"
-        elif not 0 <= probability <= 100:
-            problems["probability"] = "Enter a probability from 0 to 100."
-        else:
-            cleaned["probability"] = probability
-
-    if "close_date" in values:
-        if (problem := date_problem(values["close_date"])) is not None:
-            problems["close_date"] = problem
-        else:
-            cleaned["close_date"] = values["close_date"]
-
-    if problems:
-        raise Invalid(problems)
-    return cleaned
+    return apply_rules(values, _RULES)
 
 
 def _check_organization(connection: Connection, organization_id: int) -> None:

@@ -42,6 +42,22 @@ function readJunit(file) {
   return cases
 }
 
+const PLAYWRIGHT_STATUS = { skipped: 'skipped', unexpected: 'failed', flaky: 'flaky' }
+const ANSI_COLOUR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g')
+
+/** One Playwright test, as the same shape the JUnit readers give. */
+function playwrightCase(test, spec, trail) {
+  const last = test.results?.[test.results.length - 1]
+  return {
+    name: [...trail, spec.title].join(' › '),
+    file: spec.file,
+    seconds: (last?.duration ?? 0) / 1000,
+    status: PLAYWRIGHT_STATUS[test.status] ?? 'passed',
+    message: last?.error?.message?.replace(ANSI_COLOUR, '').slice(0, 400),
+    notes: (test.annotations ?? []).filter((n) => n.type === 'timing').map((n) => n.description),
+  }
+}
+
 /** The tests in Playwright's JSON report, with the notes a test attached to itself. */
 function readPlaywright(file) {
   if (!existsSync(file)) return null
@@ -50,29 +66,7 @@ function readPlaywright(file) {
   const walk = (suite, trail) => {
     const here = suite.title && !suite.file ? [...trail, suite.title] : trail
     for (const spec of suite.specs ?? []) {
-      for (const test of spec.tests ?? []) {
-        const last = test.results?.[test.results.length - 1]
-        const status =
-          test.status === 'skipped'
-            ? 'skipped'
-            : test.status === 'unexpected'
-              ? 'failed'
-              : test.status === 'flaky'
-                ? 'flaky'
-                : 'passed'
-        cases.push({
-          name: [...here, spec.title].join(' › '),
-          file: spec.file,
-          seconds: (last?.duration ?? 0) / 1000,
-          status,
-          message: last?.error?.message
-            ?.replace(new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g'), '')
-            .slice(0, 400),
-          notes: (test.annotations ?? [])
-            .filter((n) => n.type === 'timing')
-            .map((n) => n.description),
-        })
-      }
+      for (const test of spec.tests ?? []) cases.push(playwrightCase(test, spec, here))
     }
     for (const child of suite.suites ?? []) walk(child, here)
   }
@@ -99,52 +93,44 @@ const escape = (text) =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c],
   )
 
-export function summarize({ dir, steps, planned, meta }) {
-  const pytest = readJunit(join(dir, 'pytest.xml'))
-  const vitest = readJunit(join(dir, 'vitest.xml'))
-  const playwright = readPlaywright(join(dir, 'playwright.json'))
-  const suites = { pytest: tally(pytest), vitest: tally(vitest), playwright: tally(playwright) }
+/** The spec-trace line the traceability step printed, if it ran. */
+function readTrace(dir, steps) {
+  const step = steps.find((s) => s.title.startsWith('Spec traceability'))
+  if (!step?.log || !existsSync(join(dir, 'logs', step.log))) return null
+  return readFileSync(join(dir, 'logs', step.log), 'utf8').match(/Spec IDs:.*/)?.[0] ?? null
+}
 
-  const all = [
-    ...(pytest ?? []).map((c) => ({ ...c, suite: 'pytest' })),
-    ...(vitest ?? []).map((c) => ({ ...c, suite: 'vitest' })),
-    ...(playwright ?? []).map((c) => ({ ...c, suite: 'playwright' })),
-  ]
-  const failures = all.filter((c) => c.status === 'failed')
-  const slowest = [...(playwright ?? [])]
-    .sort((a, b) => b.seconds - a.seconds)
-    .slice(0, 10)
-    .map((c) => ({ name: c.name, seconds: Math.round(c.seconds * 10) / 10 }))
-  // Speed figures the tests measured and attached (QB1 in pytest, QB2 in Playwright).
-  const timings = [
-    ...(pytest ?? [])
+/** Speed figures the tests measured and attached (QB1 in pytest, QB2 in Playwright). */
+function timingsOf(pytest, playwright) {
+  return [
+    ...pytest
       .filter((c) => c.properties.timing_ms)
       .map((c) => ({ test: c.name, ms: Number(c.properties.timing_ms), budgetMs: 100 })),
-    ...(playwright ?? []).flatMap((c) => c.notes.map((note) => ({ test: c.name, note }))),
+    ...playwright.flatMap((c) => c.notes.map((note) => ({ test: c.name, note }))),
   ]
+}
 
-  const traceLog = steps.find((s) => s.title.startsWith('Spec traceability'))
-  let trace = null
-  if (traceLog?.log && existsSync(join(dir, 'logs', traceLog.log))) {
-    trace = readFileSync(join(dir, 'logs', traceLog.log), 'utf8').match(/Spec IDs:.*/)?.[0] ?? null
-  }
+const timingText = (t) => t.note ?? `${t.test}: ${t.ms} ms (budget ${t.budgetMs} ms)`
+const firstLine = (text) => (text ?? '').split('\n')[0]
 
-  const stepsFailed = steps.filter((s) => s.status === 'failed')
-  const notRun = planned - steps.length // the steps after the one that failed never ran
-  const passed = stepsFailed.length === 0 && failures.length === 0
-  const summary = { ...meta, passed, steps, suites, trace, failures, slowest, timings }
-  writeFileSync(join(dir, 'summary.json'), JSON.stringify(summary, null, 2) + '\n')
+/** A heading and its lines, or nothing when there are no lines. */
+function mdSection(title, lines) {
+  return lines.length ? [`## ${title}\n`, ...lines, ''] : []
+}
 
+function markdownOf(summary, notRun) {
+  const { passed, steps, suites, trace, failures, slowest, timings } = summary
   const row = (name, t) =>
     t
       ? `| ${name} | ${t.total} | ${t.passed} | ${t.failed} | ${t.skipped + t.flaky} | ${t.seconds} s |`
       : `| ${name} | not run | | | | |`
-  const md = [
+  const uncommitted = summary.uncommittedChanges ? ' (with uncommitted changes)' : ''
+  return [
     `# Test run ${passed ? 'passed' : 'FAILED'}`,
     '',
-    `- Commit: \`${meta.commit}\` on \`${meta.branch}\`${meta.uncommittedChanges ? ' (with uncommitted changes)' : ''}`,
-    `- Started: ${meta.startedAt}`,
-    `- ${meta.platform}, Node ${meta.node}`,
+    `- Commit: \`${summary.commit}\` on \`${summary.branch}\`${uncommitted}`,
+    `- Started: ${summary.startedAt}`,
+    `- ${summary.platform}, Node ${summary.node}`,
     trace ? `- ${trace}` : null,
     '',
     '## Tests',
@@ -162,45 +148,104 @@ export function summarize({ dir, steps, planned, meta }) {
     ...steps.map((s) => `| ${s.title} | ${s.status} | ${s.seconds} s | logs/${s.log} |`),
     notRun > 0 ? `\n${notRun} later step(s) did not run because an earlier one failed.` : null,
     '',
-    failures.length ? '## Failures\n' : null,
-    ...failures.map(
-      (f) => `- **${f.suite}**: ${f.name}${f.message ? `\n  \`${f.message.split('\n')[0]}\`` : ''}`,
+    ...mdSection(
+      'Failures',
+      failures.map((f) => {
+        const message = f.message ? `\n  \`${firstLine(f.message)}\`` : ''
+        return `- **${f.suite}**: ${f.name}${message}`
+      }),
     ),
-    failures.length ? '' : null,
-    timings.length ? '## Speed figures measured by the tests\n' : null,
-    ...timings.map((t) =>
-      t.note ? `- ${t.note}` : `- ${t.test}: ${t.ms} ms (budget ${t.budgetMs} ms)`,
+    ...mdSection(
+      'Speed figures measured by the tests',
+      timings.map((t) => `- ${timingText(t)}`),
     ),
-    timings.length ? '' : null,
-    slowest.length ? '## Slowest Playwright tests\n' : null,
-    ...slowest.map((s) => `- ${s.seconds} s: ${s.name}`),
-    '',
+    ...mdSection(
+      'Slowest Playwright tests',
+      slowest.map((s) => `- ${s.seconds} s: ${s.name}`),
+    ),
   ]
     .filter((line) => line !== null)
     .join('\n')
-  writeFileSync(join(dir, 'summary.md'), md)
+}
 
+/** A heading and a list, or nothing when the list is empty. */
+function htmlList(title, tag, items) {
+  if (!items.length) return ''
+  return `<h2>${title}</h2><${tag}>${items.map((item) => `<li>${item}`).join('')}</${tag}>`
+}
+
+function suiteRow([name, t]) {
+  if (!t) return `<tr><td>${name}<td colspan="5">not run</tr>`
+  return `<tr><td>${name}<td>${t.total}<td>${t.passed}<td class="${t.failed ? 'bad' : ''}">${t.failed}<td>${t.skipped + t.flaky}<td>${t.seconds} s</tr>`
+}
+
+function htmlOf(dir, summary) {
+  const { passed, steps, suites, trace, failures, slowest, timings } = summary
   const link = (path, text) => (existsSync(join(dir, path)) ? `<a href="${path}">${text}</a>` : '')
-  const html = `<!doctype html><meta charset="utf-8"><title>Test run ${escape(meta.commit)}</title>
+  const links = [
+    link('playwright-html/index.html', 'Playwright report'),
+    link('screens', 'Screenshots'),
+    link('playwright-artifacts', 'Traces and per-test screenshots'),
+    link('summary.md', 'summary.md'),
+    link('summary.json', 'summary.json'),
+    link('logs', 'Step logs'),
+  ]
+  const result = passed ? 'passed' : 'FAILED'
+  const uncommitted = summary.uncommittedChanges ? ' (uncommitted changes)' : ''
+  return `<!doctype html><meta charset="utf-8"><title>Test run ${escape(summary.commit)}</title>
 <style>body{font:15px/1.5 system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem;color:#073b4c}
 table{border-collapse:collapse;width:100%;margin:.5rem 0 1.5rem}td,th{text-align:left;padding:.35rem .6rem;border-bottom:1px solid #cdd8db}
 .ok{color:#037c5d}.bad{color:#c43a5b}code{background:#f0f4f5;padding:.1rem .3rem;border-radius:4px}</style>
-<h1 class="${passed ? 'ok' : 'bad'}">Test run ${passed ? 'passed' : 'FAILED'}</h1>
-<p>Commit <code>${escape(meta.commit)}</code> on <code>${escape(meta.branch)}</code>${meta.uncommittedChanges ? ' (uncommitted changes)' : ''}, ${escape(meta.startedAt)}.${trace ? ` ${escape(trace)}` : ''}</p>
-<p>${[link('playwright-html/index.html', 'Playwright report'), link('screens', 'Screenshots'), link('playwright-artifacts', 'Traces and per-test screenshots'), link('summary.md', 'summary.md'), link('summary.json', 'summary.json'), link('logs', 'Step logs')].filter(Boolean).join(' · ')}</p>
+<h1 class="${passed ? 'ok' : 'bad'}">Test run ${result}</h1>
+<p>Commit <code>${escape(summary.commit)}</code> on <code>${escape(summary.branch)}</code>${uncommitted}, ${escape(summary.startedAt)}.${trace ? ` ${escape(trace)}` : ''}</p>
+<p>${links.filter(Boolean).join(' · ')}</p>
 <h2>Tests</h2><table><tr><th>Suite<th>Tests<th>Passed<th>Failed<th>Skipped or flaky<th>Time</tr>
-${Object.entries(suites)
-  .map(
-    ([name, t]) =>
-      `<tr><td>${name}${t ? `<td>${t.total}<td>${t.passed}<td class="${t.failed ? 'bad' : ''}">${t.failed}<td>${t.skipped + t.flaky}<td>${t.seconds} s` : '<td colspan="5">not run'}</tr>`,
-  )
-  .join('\n')}</table>
+${Object.entries(suites).map(suiteRow).join('\n')}</table>
 <h2>Steps</h2><table><tr><th>Step<th>Result<th>Time<th>Output</tr>
 ${steps.map((s) => `<tr><td>${escape(s.title)}<td class="${s.status === 'passed' ? 'ok' : 'bad'}">${s.status}<td>${s.seconds} s<td><a href="logs/${escape(s.log)}">log</a></tr>`).join('\n')}</table>
-${failures.length ? `<h2>Failures</h2><ul>${failures.map((f) => `<li><b>${f.suite}</b>: ${escape(f.name)}<br><code>${escape((f.message ?? '').split('\n')[0])}</code>`).join('')}</ul>` : ''}
-${timings.length ? `<h2>Speed figures measured by the tests</h2><ul>${timings.map((t) => `<li>${escape(t.note ?? `${t.test}: ${t.ms} ms (budget ${t.budgetMs} ms)`)}`).join('')}</ul>` : ''}
-${slowest.length ? `<h2>Slowest Playwright tests</h2><ol>${slowest.map((s) => `<li>${s.seconds} s: ${escape(s.name)}`).join('')}</ol>` : ''}
+${htmlList(
+  'Failures',
+  'ul',
+  failures.map(
+    (f) => `<b>${f.suite}</b>: ${escape(f.name)}<br><code>${escape(firstLine(f.message))}</code>`,
+  ),
+)}
+${htmlList(
+  'Speed figures measured by the tests',
+  'ul',
+  timings.map((t) => escape(timingText(t))),
+)}
+${htmlList(
+  'Slowest Playwright tests',
+  'ol',
+  slowest.map((s) => `${s.seconds} s: ${escape(s.name)}`),
+)}
 `
-  writeFileSync(join(dir, 'index.html'), html)
+}
+
+export function summarize({ dir, steps, planned, meta }) {
+  const pytest = readJunit(join(dir, 'pytest.xml'))
+  const vitest = readJunit(join(dir, 'vitest.xml'))
+  const playwright = readPlaywright(join(dir, 'playwright.json'))
+  const suites = { pytest: tally(pytest), vitest: tally(vitest), playwright: tally(playwright) }
+
+  const all = Object.entries({ pytest, vitest, playwright }).flatMap(([suite, cases]) =>
+    (cases ?? []).map((c) => ({ ...c, suite })),
+  )
+  const failures = all.filter((c) => c.status === 'failed')
+  const slowest = [...(playwright ?? [])]
+    .sort((a, b) => b.seconds - a.seconds)
+    .slice(0, 10)
+    .map((c) => ({ name: c.name, seconds: Math.round(c.seconds * 10) / 10 }))
+  const timings = timingsOf(pytest ?? [], playwright ?? [])
+  const trace = readTrace(dir, steps)
+
+  const stepsFailed = steps.filter((s) => s.status === 'failed')
+  const notRun = planned - steps.length // the steps after the one that failed never ran
+  const passed = stepsFailed.length === 0 && failures.length === 0
+  const summary = { ...meta, passed, steps, suites, trace, failures, slowest, timings }
+  writeFileSync(join(dir, 'summary.json'), JSON.stringify(summary, null, 2) + '\n')
+  writeFileSync(join(dir, 'summary.md'), markdownOf(summary, notRun))
+  writeFileSync(join(dir, 'index.html'), htmlOf(dir, summary))
   return summary
 }

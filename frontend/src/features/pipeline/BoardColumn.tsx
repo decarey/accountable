@@ -45,9 +45,12 @@ function SortableCard({ deal }: { deal: Card }) {
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className="list-none"
     >
+      {/* dnd-kit's attributes make this a button with a Tab stop; these say so where the linter can see it. */}
       <div
         {...attributes}
         {...listeners}
+        role="button"
+        tabIndex={0}
         onClick={open}
         onKeyDown={(event: KeyboardEvent) => {
           // Space picks the card up (dnd-kit). Enter opens the deal.

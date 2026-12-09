@@ -37,31 +37,33 @@ export function FunnelChart({ bands }: { bands: Band[] }) {
           {bands.map((band) => {
             const share = first === 0 ? 0 : Math.round((band.value_cents / first) * 100)
             return (
-              <li
-                key={band.stage}
-                tabIndex={0}
-                aria-label={`${band.stage}: ${formatMoney(band.value_cents)}, ${plural(band.count, 'deal')}`}
-                className="group relative grid grid-cols-[6.5rem_1fr_6.5rem] items-center gap-3 rounded-control py-1.5 hover:bg-page focus-visible:bg-page"
-              >
-                <span className="text-[0.9rem] font-medium">{band.stage}</span>
-                <span className="flex justify-center">
-                  <span
-                    className={clsx(
-                      'block h-11 rounded-[4px] transition-[width] duration-700 ease-out',
-                      fill[band.stage] ?? 'bg-sea-mist',
-                    )}
-                    style={{ width: `${Math.max(6, (band.value_cents / top) * 100)}%` }}
-                  />
-                </span>
-                <span className="text-right text-[0.9rem] font-semibold tabular-nums">
-                  {formatMoney(band.value_cents)}
-                </span>
-                <span
-                  role="presentation"
-                  className="pointer-events-none absolute -top-9 left-1/2 z-10 -translate-x-1/2 rounded-control bg-midnight px-3 py-1.5 text-[0.82rem] whitespace-nowrap text-white opacity-0 shadow-lift transition-opacity group-focus-visible:opacity-100 group-hover:opacity-100"
+              <li key={band.stage}>
+                {/* A button so the band is a Tab stop, and focus shows its detail like hover (D4). */}
+                <button
+                  type="button"
+                  aria-label={`${band.stage}: ${formatMoney(band.value_cents)}, ${plural(band.count, 'deal')}`}
+                  className="group relative grid w-full grid-cols-[6.5rem_1fr_6.5rem] items-center gap-3 rounded-control py-1.5 text-left hover:bg-page focus-visible:bg-page"
                 >
-                  {plural(band.count, 'deal')} · {share}% of {bands[0]?.stage as Stage} by value
-                </span>
+                  <span className="text-[0.9rem] font-medium">{band.stage}</span>
+                  <span className="flex justify-center">
+                    <span
+                      className={clsx(
+                        'block h-11 rounded-[4px] transition-[width] duration-700 ease-out',
+                        fill[band.stage] ?? 'bg-sea-mist',
+                      )}
+                      style={{ width: `${Math.max(6, (band.value_cents / top) * 100)}%` }}
+                    />
+                  </span>
+                  <span className="text-right text-[0.9rem] font-semibold tabular-nums">
+                    {formatMoney(band.value_cents)}
+                  </span>
+                  <span
+                    role="presentation"
+                    className="pointer-events-none absolute -top-9 left-1/2 z-10 -translate-x-1/2 rounded-control bg-midnight px-3 py-1.5 text-[0.82rem] whitespace-nowrap text-white opacity-0 shadow-lift transition-opacity group-focus-visible:opacity-100 group-hover:opacity-100"
+                  >
+                    {plural(band.count, 'deal')} · {share}% of {bands[0]?.stage as Stage} by value
+                  </span>
+                </button>
               </li>
             )
           })}

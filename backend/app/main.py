@@ -1,6 +1,6 @@
 """App and router wiring. The only place domain errors become HTTP responses (A17)."""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any
 
@@ -28,7 +28,7 @@ from app.routers import (
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
     """Migrate on every start, and load the sample data into a brand-new database (AMB-33)."""
     ensure_database()
     yield

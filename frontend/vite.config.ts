@@ -27,5 +27,14 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     // Process theme.css so the contrast test can read the tokens from it.
     css: { include: [/theme\.css/] },
+    // npm run check fails below 80% on any measure (docs/STANDARDS.md). On with --coverage.
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.test.{ts,tsx}', 'src/test/**', 'src/**/*.d.ts'],
+      reporter: ['text-summary', 'html', 'json-summary'],
+      reportsDirectory: '../coverage/frontend',
+      thresholds: { lines: 80, statements: 80, functions: 80, branches: 80 },
+    },
   },
 })

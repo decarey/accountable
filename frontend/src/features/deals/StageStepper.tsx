@@ -34,11 +34,9 @@ export function StageStepper({
                 }}
                 className={clsx(
                   'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[0.9rem] font-medium transition-colors disabled:opacity-60',
-                  current && 'bg-midnight text-white',
-                  passed && 'bg-sea-green/25 text-midnight hover:bg-sea-green/40',
-                  !current &&
-                    !passed &&
-                    'bg-page text-midnight-soft hover:bg-sea-mist/60 hover:text-midnight',
+                  current && 'bg-strong text-white',
+                  passed && 'bg-sea-green/25 text-ink hover:bg-sea-green/40',
+                  !current && !passed && 'bg-page text-ink-soft hover:bg-tint/60 hover:text-ink',
                 )}
               >
                 {passed ? <CheckIcon className="h-4 w-4" /> : null}

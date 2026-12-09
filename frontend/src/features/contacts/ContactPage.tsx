@@ -40,7 +40,7 @@ export function ContactPage({ renderPanels }: { renderPanels?: ContactPanels }) 
           action={
             <Link
               to={routes.contacts()}
-              className="rounded-control bg-page px-4 py-2.5 text-[0.92rem] font-medium hover:bg-sea-mist/60"
+              className="rounded-control bg-page px-4 py-2.5 text-[0.92rem] font-medium hover:bg-tint/60"
             >
               Back to contacts
             </Link>
@@ -61,7 +61,7 @@ export function ContactPage({ renderPanels }: { renderPanels?: ContactPanels }) 
         <div>
           <Link
             to={routes.contacts()}
-            className="text-[0.88rem] text-midnight-soft hover:text-midnight hover:underline"
+            className="text-[0.88rem] text-ink-soft hover:text-ink hover:underline"
           >
             Contacts
           </Link>
@@ -69,12 +69,12 @@ export function ContactPage({ renderPanels }: { renderPanels?: ContactPanels }) 
             <h1 className="font-serif text-[2.6rem] leading-none tracking-tight">{contact.name}</h1>
             <StatusChip status={contact.status} />
           </div>
-          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.95rem] text-midnight-soft">
+          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.95rem] text-ink-soft">
             {contact.job_title ? <span>{contact.job_title}</span> : null}
             {contact.organization ? (
               <Link
                 to={routes.organization(contact.organization.id)}
-                className="text-cerulean-deep hover:underline"
+                className="text-cerulean-ink hover:underline"
               >
                 {contact.organization.name}
               </Link>
@@ -82,7 +82,7 @@ export function ContactPage({ renderPanels }: { renderPanels?: ContactPanels }) 
             {contact.email ? (
               <a
                 href={`mailto:${encodeURIComponent(contact.email).replace('%40', '@')}`}
-                className="text-cerulean-deep hover:underline"
+                className="text-cerulean-ink hover:underline"
               >
                 {contact.email}
               </a>
@@ -90,7 +90,7 @@ export function ContactPage({ renderPanels }: { renderPanels?: ContactPanels }) 
             {contact.phone ? (
               <a
                 href={`tel:${contact.phone.replace(/[^0-9+]/g, '')}`}
-                className="text-cerulean-deep hover:underline"
+                className="text-cerulean-ink hover:underline"
               >
                 {contact.phone}
               </a>

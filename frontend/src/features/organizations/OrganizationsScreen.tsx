@@ -42,7 +42,7 @@ const columns: ColumnDef<Organization, unknown>[] = [
     meta: { sortKey: 'website' },
     cell: ({ row }) =>
       row.original.website ? (
-        <span className="text-cerulean-deep">
+        <span className="text-cerulean-ink">
           {row.original.website.replace(/^https?:\/\//, '')}
         </span>
       ) : (
@@ -73,7 +73,7 @@ const columns: ColumnDef<Organization, unknown>[] = [
 ]
 
 function Dash() {
-  return <span className="text-midnight-soft">–</span>
+  return <span className="text-ink-soft">–</span>
 }
 
 export function OrganizationsScreen() {

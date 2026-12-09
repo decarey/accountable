@@ -27,7 +27,7 @@ export function SegmentedFilter({
             onClick={() => onChange(option.value)}
             className={clsx(
               'rounded-[0.55rem] px-3.5 py-1.5 text-[0.9rem] font-medium transition-colors',
-              checked ? 'bg-white shadow-panel' : 'text-midnight-soft hover:text-midnight',
+              checked ? 'bg-panel shadow-panel' : 'text-ink-soft hover:text-ink',
             )}
           >
             {option.label}

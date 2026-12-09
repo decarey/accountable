@@ -44,7 +44,7 @@ One salesperson, using Accountable on their own computer every day. The rest of 
 
 ### Not in the product
 
-Sign-in, user accounts or several users; a dark mode or a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data; a screen to view or restore archived records; making it available beyond the computer it runs on.
+Sign-in, user accounts or several users; following the device's own dark mode setting, or a layout for phones; AI features; email, calendar or phone integrations; currencies other than US dollars; reports beyond the dashboard; tags or custom fields; changing the pipeline stages; importing or exporting data; a screen to view or restore archived records; making it available beyond the computer it runs on.
 
 ### Next
 
@@ -87,9 +87,11 @@ flowchart LR
 
 ## 4. App shell
 
-- `SH1` Left sidebar (white panel on the `#F0F4F5` page): wordmark, then Dashboard, Pipeline, Deals, Contacts, Organizations. The current section is marked with Sea Green. At the bottom of the sidebar, a **Quick add** button and a **Search** button, each showing its shortcut.
+- `SH1` Left sidebar (white panel on the `#F0F4F5` page in light mode; see `SH6` for dark): wordmark, then Dashboard, Pipeline, Deals, Contacts, Organizations. The current section is marked with Sea Green. At the bottom of the sidebar, a **Quick add** button, a **Search** button and a **Dark mode** button (`SH5`), each showing its shortcut.
 - `SH2` Content area: page title in Instrument Serif, actions on the right of the title row, content in white rounded panels. No outlines and no single-edge borders.
 - `SH3` Laptop and desktop only; minimum supported width 1100px, with nothing wider than the window at that width.
+- `SH5` Below Search at the bottom of the sidebar, a **Dark mode** button showing its shortcut, `D`. It is a toggle button: pressed in dark mode, not pressed in light mode, and it says so to a screen reader. It switches the whole app at once, with no reload and nothing lost on the page.
+- `SH6` **Light and dark mode.** Light mode is the default. The choice is remembered in this browser (not in the database, and not taken from the device's own setting), and a reload or a new tab opens in the remembered mode with no flash of the other one. Light mode looks exactly as it did before dark mode existed, apart from the button. Dark mode uses the brand's dark surfaces: page `#04232E`, black panels and cards, Sea Mist ink. It covers every screen and everything on it: tables, forms, record pages, the pipeline board, the dashboard and its charts, dialogs, the search palette, menus, toasts and the not-found and error pages.
 
 Layout of the shell, with the dashboard as the example:
 
@@ -97,7 +99,7 @@ Layout of the shell, with the dashboard as the example:
 flowchart LR
   subgraph Sidebar
     direction TB
-    logo["<b>Accountable</b>"] ~~~ nav1["Dashboard"] ~~~ nav2["Pipeline"] ~~~ nav3["Deals"] ~~~ nav4["Contacts"] ~~~ nav5["Organizations"] ~~~ qa["Quick add · Q"] ~~~ sr["Search · /"]
+    logo["<b>Accountable</b>"] ~~~ nav1["Dashboard"] ~~~ nav2["Pipeline"] ~~~ nav3["Deals"] ~~~ nav4["Contacts"] ~~~ nav5["Organizations"] ~~~ qa["Quick add · Q"] ~~~ sr["Search · /"] ~~~ dm["Dark mode · D"]
   end
   subgraph Content["Dashboard"]
     direction TB
@@ -131,8 +133,9 @@ flowchart LR
 | `KB3` | `Esc` | Close the open dialog, palette or menu (the top one). In a text box with no dialog open, it takes the focus out of the box so the shortcuts work again |
 | `KB4` | `Enter` | Submit the focused form. A save already under way is not started again |
 | `KB5` | `Tab` | Reaches everything, in reading order, with a visible focus ring. Each choice in a filter row is its own Tab stop, chosen with Enter or Space |
+| `KB7` | `D` | Switch between light and dark mode (`SH5`) |
 
-`KB6` Single-letter shortcuts (`/`, `Q`) are ignored while typing in any field, and all shortcuts are ignored while a dialog or the search palette is open. `Cmd/Ctrl+K` is a chord, so it opens search from inside a field too.
+`KB6` Single-letter shortcuts (`/`, `Q`, `D`) are ignored while typing in any field, and all shortcuts are ignored while a dialog or the search palette is open. `Cmd/Ctrl+K` is a chord, so it opens search from inside a field too.
 
 ## 5. Shared table (Organizations, Contacts, Deals)
 
@@ -183,6 +186,8 @@ sequenceDiagram
 ```
 
 `T10` Status chip colours: Lead Cerulean, Qualified Marigold, Customer Sea Green. Stage chips: New Cerulean, Qualified Marigold, Proposal Coral, Negotiation Midnight, Won Sea Green, Lost grey. Chips and small coloured text use a darker shade of the same hue where the brand colour fails contrast (Cerulean `#0F7799`, Raspberry `#C43A5B`, Sea Green `#037C5D`, Marigold `#8A6825`, Coral `#A15B46`); the exact brand colours are used for charts, large fills and the active-section marker.
+
+`T11` **Colours in dark mode.** Chips and large fills keep their light-mode colours and text, so a chip reads the same in both modes. Small coloured text on a dark surface uses a lighter shade instead of the darker one: Sea Green `#06D6A0`, Marigold `#FFC145`, Coral `#F78C6B`, Cerulean `#4FB3D9`, Raspberry `#FF7B98`; secondary text is `#8FA9B2`. Midnight is too close to black to show as a fill on a dark surface, so wherever it is a fill (the Negotiation stage in chips, charts and the board, toasts, chart tooltips, the welcome banner, the Quick add button and chosen toggles) dark mode uses Deep Teal `#2A6478`, still with white text. On Deep Teal, a toast's Sea Green action and icon use `#8FF5D6` and its Coral icon `#FFB59E`.
 
 ## 6. Forms
 
@@ -256,7 +261,7 @@ The landing page: how sales are going at a glance. Top to bottom, in white panel
 6. `D6` **Follow-ups**: one list of open follow-ups sorted by date, oldest first. Overdue rows have a Raspberry date and "3 days overdue"; one due today is not overdue. Each row: what, who, when, a checkbox to mark done (the row fades, then saves; the toast says "Follow-up marked done." with Undo for 8 seconds; a failed save brings it back), and a click to open its deal, or its contact if it has no deal. Shows 10, with "See all" expanding in place.
 7. `D7` **Recent activity** (full width): the latest 10 activities and stage moves across everything, newest first.
 
-`D8` Charts follow the dataviz skill within the brand: stages keep their `T10` colours, and each chart carries what colour alone cannot (names beside the bands, a legend, a tooltip, and a table of the numbers for screen readers). Marigold and Coral never sit side by side without a name. Every panel has a one-line empty state.
+`D8` Charts follow the dataviz skill within the brand: stages keep their `T10` colours (with the `T11` changes in dark mode), and each chart carries what colour alone cannot (names beside the bands, a legend, a tooltip, and a table of the numbers for screen readers). Marigold and Coral never sit side by side without a name. Every panel has a one-line empty state.
 
 ### 7.2 Pipeline
 
@@ -540,7 +545,7 @@ flowchart TD
 - `QB1` With about 5,000 of each record, a list request, the board, search and a drop on the board each answer in under 100 ms in the API.
 - `QB2` Interaction response under 100 ms for anything not waiting on the server, with optimistic updates for moves, mark-done and logging.
 - `QB3` No console errors or warnings on any screen, and no request leaves the computer.
-- `QB4` Contrast meets WCAG AA on every text and chip colour (see `T10`). Links inside running text are underlined, not told apart by colour alone.
+- `QB4` Contrast meets WCAG AA on every text and chip colour, in both light and dark mode (see `T10`, `T11`). Links inside running text are underlined, not told apart by colour alone.
 - `QB5` Every interactive element reachable and operable by keyboard, and no serious accessibility problems on any screen.
 
 Before a change is called done, someone uses it in a real browser the way a salesperson would, checks each screen it touches by eye, and sees nothing in the console. Passing tests is necessary but not enough.
@@ -552,8 +557,9 @@ Design choices made when the product was built. Each is part of the behaviour ab
 1. `DEC1` **Funnel meaning**: a deal counts at every stage it has reached, using stage history (`D4`).
 2. `DEC2` **Delete wording**: the row button is "Delete"; the confirmation and its button say "Archive", with a line that the record is hidden but kept (`T6`).
 3. `DEC3` **Won this month** is a dashboard figure, and Won by month covers the last 12 months (`D2`, `D3`).
-4. `DEC4` **Shortcuts**: `/` and `Cmd/Ctrl+K` open search, `Q` opens quick-add (`KB1`, `KB2`).
+4. `DEC4` **Shortcuts**: `/` and `Cmd/Ctrl+K` open search, `Q` opens quick-add, `D` switches dark mode (`KB1`, `KB2`, `KB7`).
 5. `DEC5` **Page size**: 25 rows, with no control to change it (`T3`).
 6. `DEC6` **Money**: integer cents everywhere except where shown (`R1`).
 7. `DEC7` **Styling**: Tailwind CSS with Radix UI primitives, no component kit.
 8. `DEC8` **Won and Lost deals can move back** to any open stage from the deal page stepper or the edit form, placed last in that column with that stage's probability.
+9. `DEC9` **Dark mode** is a choice made in the app and remembered per browser, with light as the default; it does not follow the device's setting (`SH5`, `SH6`, `KB7`).

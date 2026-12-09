@@ -11,7 +11,7 @@ export function ErrorState({
 }) {
   return (
     <div role="alert" className="flex flex-col items-center gap-3 px-6 py-14 text-center">
-      <AlertIcon className="h-7 w-7 text-raspberry-deep" />
+      <AlertIcon className="h-7 w-7 text-raspberry-ink" />
       <p className="max-w-md">{message}</p>
       {onRetry ? <Button onClick={onRetry}>Try again</Button> : null}
     </div>

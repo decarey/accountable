@@ -48,17 +48,17 @@ function Picker({ onPick }: { onPick: (target: Target) => void }) {
       onValueChange={select}
     >
       <div className="flex items-center gap-3 rounded-control bg-page px-3.5 py-3">
-        <SearchIcon className="h-[18px] w-[18px] shrink-0 text-midnight-soft" />
+        <SearchIcon className="h-[18px] w-[18px] shrink-0 text-ink-soft" />
         <Command.Input
           value={text}
           onValueChange={setText}
           aria-label="Contact or deal"
           maxLength={MAX_SEARCH_LENGTH}
           placeholder="Search for a contact or a deal"
-          className="min-w-0 flex-1 bg-transparent text-midnight outline-none placeholder:text-midnight-soft"
+          className="min-w-0 flex-1 bg-transparent text-ink outline-none placeholder:text-ink-soft"
         />
       </div>
-      <Command.List className="mt-2 max-h-[40vh] overflow-y-auto [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[0.74rem] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-midnight-soft [&_[cmdk-group-heading]]:uppercase">
+      <Command.List className="mt-2 max-h-[40vh] overflow-y-auto [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[0.74rem] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-ink-soft [&_[cmdk-group-heading]]:uppercase">
         {results && results.contacts.length > 0 ? (
           <Command.Group heading={typed ? 'Contacts' : 'Recent contacts'}>
             {results.contacts.map((contact) => (
@@ -69,10 +69,10 @@ function Picker({ onPick }: { onPick: (target: Target) => void }) {
                 onSelect={() => onPick({ kind: 'contact', id: contact.id, name: contact.name })}
                 className="flex cursor-pointer items-center gap-3 rounded-control px-3 py-2.5 data-[selected=true]:bg-page"
               >
-                <ContactsIcon className="h-4 w-4 shrink-0 text-midnight-soft" />
+                <ContactsIcon className="h-4 w-4 shrink-0 text-ink-soft" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{contact.name}</span>
-                  <span className="block truncate text-[0.85rem] text-midnight-soft">
+                  <span className="block truncate text-[0.85rem] text-ink-soft">
                     {[contact.email, contact.organization?.name].filter(Boolean).join(' · ')}
                   </span>
                 </span>
@@ -90,10 +90,10 @@ function Picker({ onPick }: { onPick: (target: Target) => void }) {
                 onSelect={() => onPick({ kind: 'deal', id: deal.id, name: deal.name })}
                 className="flex cursor-pointer items-center gap-3 rounded-control px-3 py-2.5 data-[selected=true]:bg-page"
               >
-                <DealsIcon className="h-4 w-4 shrink-0 text-midnight-soft" />
+                <DealsIcon className="h-4 w-4 shrink-0 text-ink-soft" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{deal.name}</span>
-                  <span className="block truncate text-[0.85rem] text-midnight-soft">
+                  <span className="block truncate text-[0.85rem] text-ink-soft">
                     {[deal.stage, formatMoney(deal.value_cents), deal.organization?.name]
                       .filter(Boolean)
                       .join(' · ')}
@@ -104,7 +104,7 @@ function Picker({ onPick }: { onPick: (target: Target) => void }) {
           </Command.Group>
         ) : null}
         {empty ? (
-          <p role="status" className="px-3 py-6 text-center text-midnight-soft">
+          <p role="status" className="px-3 py-6 text-center text-ink-soft">
             {typed ? `Nothing found for '${typed}'.` : 'No contacts or deals yet.'}
           </p>
         ) : null}
@@ -169,9 +169,7 @@ function Entry({
     >
       <p className="flex items-center justify-between gap-3 rounded-control bg-page px-3.5 py-2.5">
         <span className="min-w-0 truncate">
-          <span className="text-midnight-soft">
-            {target.kind === 'deal' ? 'Deal' : 'Contact'}:{' '}
-          </span>
+          <span className="text-ink-soft">{target.kind === 'deal' ? 'Deal' : 'Contact'}: </span>
           <span className="font-medium">{target.name}</span>
         </span>
         <Button variant="ghost" className="!px-3 !py-1.5" onClick={onChange}>

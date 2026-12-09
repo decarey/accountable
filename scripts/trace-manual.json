@@ -7,5 +7,6 @@
   "DEC6": "Resolved in docs/DECISIONS.md section 1",
   "DEC7": "Resolved in docs/DECISIONS.md section 1",
   "DEC8": "Resolved in docs/DECISIONS.md section 1",
-  "R9": "Read by hand on every screen in phase 10 (copy, errors, empty states, toasts): see the manual checks in docs/STATUS.md"
+  "R9": "Read by hand on every screen in phase 10 (copy, errors, empty states, toasts): see the manual checks in docs/STATUS.md",
+  "DEC9": "Settled design decision, recorded in docs/spec.md section 11 and docs/changes/dark-mode/intent.md"
 }

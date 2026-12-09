@@ -243,7 +243,7 @@ function DealForm(props: DealFormDialogProps) {
             <div className="flex flex-col gap-1.5">
               <label htmlFor="deal-stage" className="text-[0.88rem] font-semibold">
                 Stage{' '}
-                <span aria-hidden="true" className="text-raspberry-deep">
+                <span aria-hidden="true" className="text-raspberry-ink">
                   *
                 </span>
               </label>
@@ -251,7 +251,7 @@ function DealForm(props: DealFormDialogProps) {
                 id="deal-stage"
                 aria-required
                 disabled={fixedStage !== undefined}
-                className="w-full rounded-control bg-page px-3.5 py-2.5 text-[0.95rem] focus:bg-white focus:shadow-[0_0_0_2px_var(--color-cerulean)] focus:outline-none disabled:opacity-60"
+                className="w-full rounded-control bg-page px-3.5 py-2.5 text-[0.95rem] focus:bg-panel focus:shadow-[0_0_0_2px_var(--color-cerulean)] focus:outline-none disabled:opacity-60"
                 {...register('stage', {
                   onChange: (event: { target: { value: string } }) => {
                     // F-DEAL6: the probability follows the stage unless it was edited by hand.
@@ -299,7 +299,7 @@ function DealForm(props: DealFormDialogProps) {
             />
           </div>
           {formError ? (
-            <p role="alert" className="text-[0.9rem] text-raspberry-deep">
+            <p role="alert" className="text-[0.9rem] text-raspberry-ink">
               {formError}
             </p>
           ) : null}

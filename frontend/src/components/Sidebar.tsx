@@ -8,6 +8,7 @@ import {
   DealsIcon,
   OrganizationsIcon,
   PipelineIcon,
+  MoonIcon,
   PlusIcon,
   SearchIcon,
 } from './icons'
@@ -33,7 +34,7 @@ function Keycap({ children, tone }: { children: string; tone: 'light' | 'dark' }
     <kbd
       className={clsx(
         'ml-auto rounded-md px-1.5 py-0.5 font-mono text-[0.7rem] leading-none font-medium',
-        tone === 'dark' ? 'bg-white/15 text-white' : 'bg-page text-midnight-soft',
+        tone === 'dark' ? 'bg-white/15 text-white' : 'bg-page text-ink-soft',
       )}
     >
       {children}
@@ -44,9 +45,14 @@ function Keycap({ children, tone }: { children: string; tone: 'light' | 'dark' }
 export type SidebarProps = {
   onQuickAdd?: () => void
   onSearch?: () => void
+  darkMode?: boolean
+  onToggleTheme?: () => void
 }
 
-export function Sidebar({ onQuickAdd, onSearch }: SidebarProps) {
+const quietButton =
+  'flex items-center gap-3 rounded-control bg-page px-3 py-2.5 text-[0.95rem] font-medium text-ink transition-colors duration-150 hover:bg-tint/60'
+
+export function Sidebar({ onQuickAdd, onSearch, darkMode = false, onToggleTheme }: SidebarProps) {
   return (
     <aside
       aria-label="Main"
@@ -67,7 +73,7 @@ export function Sidebar({ onQuickAdd, onSearch }: SidebarProps) {
                 'group flex items-center gap-3 rounded-control px-3 py-2.5 text-[0.95rem] font-medium transition-colors duration-150',
                 isActive
                   ? 'bg-sea-green text-midnight'
-                  : 'text-midnight-soft hover:bg-page hover:text-midnight',
+                  : 'text-ink-soft hover:bg-page hover:text-ink',
               )
             }
           >
@@ -81,20 +87,27 @@ export function Sidebar({ onQuickAdd, onSearch }: SidebarProps) {
         <button
           type="button"
           onClick={onQuickAdd}
-          className="flex items-center gap-3 rounded-control bg-midnight px-3 py-2.5 text-[0.95rem] font-medium text-white transition-colors duration-150 hover:bg-midnight/90"
+          className="flex items-center gap-3 rounded-control bg-strong px-3 py-2.5 text-[0.95rem] font-medium text-white transition-colors duration-150 hover:bg-strong/90"
         >
           <PlusIcon className="shrink-0" />
           Quick add
           <Keycap tone="dark">Q</Keycap>
         </button>
-        <button
-          type="button"
-          onClick={onSearch}
-          className="flex items-center gap-3 rounded-control bg-page px-3 py-2.5 text-[0.95rem] font-medium text-midnight transition-colors duration-150 hover:bg-sea-mist/60"
-        >
+        <button type="button" onClick={onSearch} className={quietButton}>
           <SearchIcon className="shrink-0" />
           Search
           <Keycap tone="light">/</Keycap>
+        </button>
+        {/* SH5: a toggle button, so a screen reader hears whether dark mode is on. */}
+        <button
+          type="button"
+          aria-pressed={darkMode}
+          onClick={onToggleTheme}
+          className={quietButton}
+        >
+          <MoonIcon className="shrink-0" />
+          Dark mode
+          <Keycap tone="light">D</Keycap>
         </button>
       </div>
     </aside>

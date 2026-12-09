@@ -36,7 +36,7 @@ const LONG = [
 const shortMonth = (key: string) => MONTHS[Number(key.slice(5, 7)) - 1] ?? key
 const longMonth = (key: string) => `${LONG[Number(key.slice(5, 7)) - 1]} ${key.slice(0, 4)}`
 
-const AXIS = { fill: 'var(--color-midnight-soft)', fontSize: 12 }
+const AXIS = { fill: 'var(--color-ink-soft)', fontSize: 12 }
 
 /**
  * D3: revenue won in each of the last 12 months as bars, with the number of deals won as a line.
@@ -60,8 +60,8 @@ export function WonByMonthChart({ months }: { months: Month[] }) {
           </LegendItem>
           <LegendItem
             swatch={
-              <span className="relative h-0.5 w-4 bg-midnight">
-                <span className="absolute top-1/2 left-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-midnight ring-2 ring-white" />
+              <span className="relative h-0.5 w-4 bg-ink">
+                <span className="absolute top-1/2 left-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink ring-2 ring-panel" />
               </span>
             }
           >
@@ -81,11 +81,7 @@ export function WonByMonthChart({ months }: { months: Month[] }) {
               initialDimension={{ width: 640, height: 290 }}
             >
               <ComposedChart data={months} margin={{ top: 8, right: 4, bottom: 0, left: 0 }}>
-                <CartesianGrid
-                  vertical={false}
-                  stroke="var(--color-sea-mist)"
-                  strokeOpacity={0.7}
-                />
+                <CartesianGrid vertical={false} stroke="var(--color-line)" strokeOpacity={0.7} />
                 <XAxis
                   dataKey="month"
                   tickFormatter={shortMonth}
@@ -152,14 +148,19 @@ export function WonByMonthChart({ months }: { months: Month[] }) {
                   dataKey="count"
                   name="Deals won"
                   type="linear"
-                  stroke="var(--color-midnight)"
+                  stroke="var(--color-ink)"
                   strokeWidth={2}
                   strokeLinecap="round"
-                  dot={{ r: 4, fill: 'var(--color-midnight)', stroke: '#fff', strokeWidth: 2 }}
+                  dot={{
+                    r: 4,
+                    fill: 'var(--color-ink)',
+                    stroke: 'var(--color-panel)',
+                    strokeWidth: 2,
+                  }}
                   activeDot={{
                     r: 5,
-                    fill: 'var(--color-midnight)',
-                    stroke: '#fff',
+                    fill: 'var(--color-ink)',
+                    stroke: 'var(--color-panel)',
                     strokeWidth: 2,
                   }}
                   animationDuration={900}
@@ -167,7 +168,7 @@ export function WonByMonthChart({ months }: { months: Month[] }) {
               </ComposedChart>
             </ResponsiveContainer>
           </div>
-          <p className="mt-2 text-[0.84rem] text-midnight-soft">
+          <p className="mt-2 text-[0.84rem] text-ink-soft">
             This month so far: {last ? formatMoney(last.value_cents) : '$0'} from{' '}
             {plural(last?.count ?? 0, 'deal')}.
           </p>

@@ -40,7 +40,7 @@ export function OrganizationPage({ renderPanels }: { renderPanels?: Organization
           action={
             <Link
               to={routes.organizations()}
-              className="rounded-control bg-page px-4 py-2.5 text-[0.92rem] font-medium hover:bg-sea-mist/60"
+              className="rounded-control bg-page px-4 py-2.5 text-[0.92rem] font-medium hover:bg-tint/60"
             >
               Back to organizations
             </Link>
@@ -62,21 +62,21 @@ export function OrganizationPage({ renderPanels }: { renderPanels?: Organization
         <div>
           <Link
             to={routes.organizations()}
-            className="text-[0.88rem] text-midnight-soft hover:text-midnight hover:underline"
+            className="text-[0.88rem] text-ink-soft hover:text-ink hover:underline"
           >
             Organizations
           </Link>
           <h1 className="font-serif text-[2.6rem] leading-none tracking-tight">
             {organization.name}
           </h1>
-          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.95rem] text-midnight-soft">
+          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.95rem] text-ink-soft">
             {organization.website ? (
               link ? (
                 <a
                   href={link}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-cerulean-deep hover:underline"
+                  className="inline-flex items-center gap-1 text-cerulean-ink hover:underline"
                 >
                   {organization.website.replace(/^https?:\/\//, '')}
                   <ExternalLinkIcon className="h-4 w-4" />
@@ -106,7 +106,7 @@ export function OrganizationPage({ renderPanels }: { renderPanels?: Organization
           {organization.notes ? (
             <p className="whitespace-pre-wrap">{organization.notes}</p>
           ) : (
-            <p className="text-midnight-soft">No notes yet.</p>
+            <p className="text-ink-soft">No notes yet.</p>
           )}
         </Panel>
         {renderPanels?.({ id: organization.id, name: organization.name })}

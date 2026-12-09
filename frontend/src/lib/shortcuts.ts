@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
-/** KB1 and KB2: which action a key press asks for, if any. */
-export type Shortcut = 'search' | 'quick-add'
+/** KB1, KB2 and KB7: which action a key press asks for, if any. */
+export type Shortcut = 'search' | 'quick-add' | 'theme'
 
 export type KeyPress = Pick<
   KeyboardEvent,
@@ -33,7 +33,8 @@ export function dialogIsOpen(root: ParentNode = document): boolean {
 }
 
 /**
- * KB1, KB2, KB6: `/` and Cmd or Ctrl+K open search, `Q` opens Quick add. The letters are ignored
+ * KB1, KB2, KB6, KB7: `/` and Cmd or Ctrl+K open search, `Q` opens Quick add, `D` switches between
+ * light and dark mode. The letters are ignored
  * while typing in a field, with Cmd, Ctrl or Alt held, or with a dialog open. Cmd or Ctrl+K is not
  * a letter on its own, so it works from a field too.
  */
@@ -44,6 +45,7 @@ export function shortcutFor(press: KeyPress, dialogOpen: boolean): Shortcut | nu
   if (press.metaKey || press.ctrlKey || press.altKey || isTyping(press.target)) return null
   if (key === '/') return 'search'
   if (key === 'q') return 'quick-add'
+  if (key === 'd') return 'theme'
   return null
 }
 

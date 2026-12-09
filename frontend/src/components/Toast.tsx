@@ -47,12 +47,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             onOpenChange={(open) => {
               if (!open) setItems((current) => current.filter((t) => t.id !== item.id))
             }}
-            className="animate-toast-in data-[state=closed]:animate-toast-out flex items-center gap-3 rounded-panel bg-midnight py-3 pr-2 pl-4 text-white shadow-lift"
+            className="animate-toast-in data-[state=closed]:animate-toast-out flex items-center gap-3 rounded-panel bg-strong py-3 pr-2 pl-4 text-white shadow-lift"
           >
             {item.kind === 'success' ? (
-              <CheckIcon className="h-5 w-5 shrink-0 text-sea-green" />
+              <CheckIcon className="h-5 w-5 shrink-0 text-sea-green-on-strong" />
             ) : (
-              <AlertIcon className="h-5 w-5 shrink-0 text-coral" />
+              <AlertIcon className="h-5 w-5 shrink-0 text-coral-on-strong" />
             )}
             <RadixToast.Title className="flex-1 text-[0.93rem] font-medium">
               {item.title}
@@ -61,7 +61,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               <RadixToast.Action
                 altText={item.action.label}
                 onClick={item.action.onClick}
-                className="rounded-control px-3 py-1.5 text-[0.9rem] font-semibold text-sea-green transition-colors hover:bg-white/10"
+                className="rounded-control px-3 py-1.5 text-[0.9rem] font-semibold text-sea-green-on-strong transition-colors hover:bg-white/10"
               >
                 {item.action.label}
               </RadixToast.Action>

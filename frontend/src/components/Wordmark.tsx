@@ -3,7 +3,7 @@ export function Wordmark() {
   return (
     <div className="flex items-center gap-2.5 px-2">
       <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-        <rect width="32" height="32" rx="9" fill="var(--color-midnight)" />
+        <rect width="32" height="32" rx="9" fill="var(--color-strong)" />
         <path
           d="M9 23 16 9l7 14"
           fill="none"

@@ -19,7 +19,7 @@ export function EmptyState({
       <p className={`font-serif leading-tight ${compact ? 'text-[1.3rem]' : 'text-[1.7rem]'}`}>
         {title}
       </p>
-      {text ? <p className="max-w-md text-midnight-soft">{text}</p> : null}
+      {text ? <p className="max-w-md text-ink-soft">{text}</p> : null}
       {action ? <div className="mt-1">{action}</div> : null}
     </div>
   )

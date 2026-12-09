@@ -27,17 +27,15 @@ export function DealCardView({
     >
       <span className="font-semibold break-words">{deal.name}</span>
       {deal.organization ? (
-        <span className="text-[0.85rem] break-words text-midnight-soft">
-          {deal.organization.name}
-        </span>
+        <span className="text-[0.85rem] break-words text-ink-soft">{deal.organization.name}</span>
       ) : null}
       <span className="flex items-baseline justify-between gap-2 text-[0.9rem]">
         <span className="font-semibold">{formatMoney(deal.value_cents)}</span>
-        <span className="text-midnight-soft">{deal.probability}%</span>
+        <span className="text-ink-soft">{deal.probability}%</span>
       </span>
       {deal.close_date ? (
         <span className="flex flex-wrap items-center gap-2 text-[0.82rem]">
-          <span className={deal.is_late ? 'font-medium text-raspberry-deep' : 'text-midnight-soft'}>
+          <span className={deal.is_late ? 'font-medium text-raspberry-ink' : 'text-ink-soft'}>
             {formatDate(deal.close_date)}
           </span>
           {deal.is_late ? <LateMarker /> : null}

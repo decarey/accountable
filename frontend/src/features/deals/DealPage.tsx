@@ -40,7 +40,7 @@ export function DealPage() {
           action={
             <Link
               to={routes.deals()}
-              className="rounded-control bg-page px-4 py-2.5 text-[0.92rem] font-medium hover:bg-sea-mist/60"
+              className="rounded-control bg-page px-4 py-2.5 text-[0.92rem] font-medium hover:bg-tint/60"
             >
               Back to deals
             </Link>
@@ -71,7 +71,7 @@ export function DealPage() {
         <div>
           <Link
             to={routes.deals()}
-            className="text-[0.88rem] text-midnight-soft hover:text-midnight hover:underline"
+            className="text-[0.88rem] text-ink-soft hover:text-ink hover:underline"
           >
             Deals
           </Link>
@@ -80,11 +80,11 @@ export function DealPage() {
             <StageChip stage={deal.stage} />
             {deal.is_late ? <LateMarker /> : null}
           </div>
-          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.95rem] text-midnight-soft">
+          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.95rem] text-ink-soft">
             {deal.organization ? (
               <Link
                 to={routes.organization(deal.organization.id)}
-                className="text-cerulean-deep hover:underline"
+                className="text-cerulean-ink hover:underline"
               >
                 {deal.organization.name}
               </Link>
@@ -92,7 +92,7 @@ export function DealPage() {
             {deal.contact ? (
               <Link
                 to={routes.contact(deal.contact.id)}
-                className="text-cerulean-deep hover:underline"
+                className="text-cerulean-ink hover:underline"
               >
                 {deal.contact.name}
               </Link>
@@ -142,12 +142,10 @@ export function DealPage() {
 function Fact({ label, value, alert = false }: { label: string; value: string; alert?: boolean }) {
   return (
     <div>
-      <dt className="text-[0.8rem] font-semibold tracking-wide text-midnight-soft uppercase">
-        {label}
-      </dt>
+      <dt className="text-[0.8rem] font-semibold tracking-wide text-ink-soft uppercase">{label}</dt>
       <dd
         className={
-          alert ? 'text-[1.3rem] font-semibold text-raspberry-deep' : 'text-[1.3rem] font-semibold'
+          alert ? 'text-[1.3rem] font-semibold text-raspberry-ink' : 'text-[1.3rem] font-semibold'
         }
       >
         {value}

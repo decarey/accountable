@@ -15,7 +15,7 @@ import { LateMarker, StageChip } from './StageChip'
 import { stageFilterOptions } from './stage'
 
 function Dash() {
-  return <span className="text-midnight-soft">–</span>
+  return <span className="text-ink-soft">–</span>
 }
 
 const nameColumn: ColumnDef<Deal, unknown> = {
@@ -81,7 +81,7 @@ const closeDateColumn: ColumnDef<Deal, unknown> = {
     if (!close_date) return <Dash />
     return (
       <span className="inline-flex items-center gap-2">
-        <span className={is_late ? 'font-medium text-raspberry-deep' : undefined}>
+        <span className={is_late ? 'font-medium text-raspberry-ink' : undefined}>
           {formatDate(close_date)}
         </span>
         {is_late ? <LateMarker /> : null}

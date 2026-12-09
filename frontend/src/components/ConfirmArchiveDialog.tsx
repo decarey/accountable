@@ -63,7 +63,7 @@ export function ConfirmArchiveDialog({
         )}
       </div>
       {error ? (
-        <p role="alert" className="mt-3 text-[0.92rem] text-raspberry-deep">
+        <p role="alert" className="mt-3 text-[0.92rem] text-raspberry-ink">
           {error}
         </p>
       ) : null}

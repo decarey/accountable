@@ -16,7 +16,7 @@ const dot: Record<string, string> = {
   cerulean: 'bg-cerulean-deep',
   marigold: 'bg-marigold',
   coral: 'bg-coral',
-  midnight: 'bg-midnight',
+  midnight: 'bg-strong',
 }
 
 function SortableCard({ deal }: { deal: Card }) {
@@ -94,17 +94,17 @@ export function BoardColumn({
         <h2 className="flex items-center gap-2 text-[1.05rem] font-semibold">
           <span aria-hidden="true" className={clsx('h-2.5 w-2.5 rounded-full', dot[tone])} />
           {column.stage}
-          <span className="rounded-full bg-page px-2 text-[0.82rem] font-medium text-midnight-soft">
+          <span className="rounded-full bg-page px-2 text-[0.82rem] font-medium text-ink-soft">
             {column.count}
           </span>
         </h2>
         <dl className="mt-1.5 flex flex-col gap-0.5 text-[0.85rem]">
           <div className="flex justify-between gap-2">
-            <dt className="text-midnight-soft">Value</dt>
+            <dt className="text-ink-soft">Value</dt>
             <dd className="font-semibold">{formatMoney(column.value_cents)}</dd>
           </div>
           <div className="flex justify-between gap-2">
-            <dt className="text-midnight-soft">Expected</dt>
+            <dt className="text-ink-soft">Expected</dt>
             <dd className="font-semibold">{formatMoney(column.expected_revenue_cents)}</dd>
           </div>
         </dl>
@@ -115,14 +115,14 @@ export function BoardColumn({
           aria-label={`${column.stage} deals`}
           className={clsx(
             'flex min-h-24 flex-1 flex-col gap-2 rounded-control p-1 transition-colors',
-            isOver && 'bg-sea-mist/30',
+            isOver && 'bg-tint/30',
           )}
         >
           {shown.map((deal) => (
             <SortableCard key={deal.id} deal={deal} />
           ))}
           {shown.length === 0 ? (
-            <li className="list-none px-2 py-6 text-center text-[0.92rem] text-midnight-soft">
+            <li className="list-none px-2 py-6 text-center text-[0.92rem] text-ink-soft">
               Nothing in {column.stage} yet.
             </li>
           ) : null}

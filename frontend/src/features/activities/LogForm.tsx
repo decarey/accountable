@@ -71,7 +71,7 @@ export function LogForm({
         idPrefix={`log-${scope.kind}-${scope.id}`}
       />
       <div className="mt-3 flex items-center justify-end gap-3">
-        <span className="hidden text-[0.8rem] text-midnight-soft sm:inline">
+        <span className="hidden text-[0.8rem] text-ink-soft sm:inline">
           Ctrl or Cmd + Enter to log
         </span>
         <Button type="submit" variant="primary">

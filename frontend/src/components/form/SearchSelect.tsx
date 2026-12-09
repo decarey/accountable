@@ -140,8 +140,8 @@ export function SearchSelect({
               }
             }}
             className={clsx(
-              'w-full rounded-control bg-page py-2.5 pr-10 pl-3.5 text-[0.95rem] text-midnight transition-shadow placeholder:text-midnight-soft/70 focus:bg-white focus:shadow-[0_0_0_2px_var(--color-cerulean)] focus:outline-none',
-              invalid && 'bg-raspberry-deep/8 shadow-[0_0_0_2px_var(--color-raspberry-deep)]',
+              'w-full rounded-control bg-page py-2.5 pr-10 pl-3.5 text-[0.95rem] text-ink transition-shadow placeholder:text-ink-soft/70 focus:bg-panel focus:shadow-[0_0_0_2px_var(--color-cerulean)] focus:outline-none',
+              invalid && 'bg-raspberry-deep/8 shadow-[0_0_0_2px_var(--color-raspberry-ink)]',
             )}
           />
           {value !== null && !disabled ? (
@@ -149,7 +149,7 @@ export function SearchSelect({
               type="button"
               aria-label={`Clear ${label.toLowerCase()}`}
               onClick={clear}
-              className="absolute top-1/2 right-2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-midnight-soft hover:bg-sea-mist/60 hover:text-midnight"
+              className="absolute top-1/2 right-2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-md text-ink-soft hover:bg-tint/60 hover:text-ink"
             >
               <CloseIcon className="h-4 w-4" />
             </button>
@@ -162,7 +162,7 @@ export function SearchSelect({
               className="absolute top-full right-0 left-0 z-20 mt-1 max-h-60 overflow-auto rounded-control bg-panel p-1 shadow-lift"
             >
               {options.length === 0 ? (
-                <li className="px-3 py-2 text-[0.92rem] text-midnight-soft">
+                <li className="px-3 py-2 text-[0.92rem] text-ink-soft">
                   {loading ? 'Searching…' : emptyText}
                 </li>
               ) : (
@@ -186,9 +186,7 @@ export function SearchSelect({
                   >
                     {option.label}
                     {option.detail ? (
-                      <span className="ml-2 text-[0.82rem] text-midnight-soft">
-                        {option.detail}
-                      </span>
+                      <span className="ml-2 text-[0.82rem] text-ink-soft">{option.detail}</span>
                     ) : null}
                   </li>
                 ))
@@ -206,7 +204,7 @@ export function SearchSelect({
                     onSearch('')
                     onCreate.run()
                   }}
-                  className="cursor-pointer rounded-md px-3 py-2 text-[0.93rem] font-semibold text-cerulean-deep hover:bg-page"
+                  className="cursor-pointer rounded-md px-3 py-2 text-[0.93rem] font-semibold text-cerulean-ink hover:bg-page"
                 >
                   {onCreate.label}
                 </li>

@@ -15,10 +15,10 @@ function Zone({ stage }: { stage: 'Won' | 'Lost' }) {
         won
           ? isOver
             ? 'border-sea-green bg-sea-green text-midnight'
-            : 'border-sea-green bg-sea-green/15 text-midnight'
+            : 'border-sea-green bg-sea-green/15 text-ink'
           : isOver
             ? 'border-midnight-soft bg-midnight-soft text-white'
-            : 'border-sea-mist bg-sea-mist/30 text-midnight',
+            : 'border-tint bg-tint/30 text-ink',
       )}
     >
       Drop here to mark {stage}

@@ -39,15 +39,15 @@ export function Field({
         <label htmlFor={id} className="text-[0.88rem] font-semibold">
           {label}
           {required ? (
-            <span aria-hidden="true" className="text-raspberry-deep">
+            <span aria-hidden="true" className="text-raspberry-ink">
               {' '}
               *
             </span>
           ) : (
-            <span className="font-normal text-midnight-soft"> (optional)</span>
+            <span className="font-normal text-ink-soft"> (optional)</span>
           )}
         </label>
-        {aside ? <span className="text-[0.8rem] text-midnight-soft">{aside}</span> : null}
+        {aside ? <span className="text-[0.8rem] text-ink-soft">{aside}</span> : null}
       </div>
       {children({ id, describedBy: hasMessage ? messageId : undefined, invalid: Boolean(error) })}
       {hasMessage ? (
@@ -57,10 +57,10 @@ export function Field({
           className={clsx(
             'text-[0.85rem]',
             error
-              ? 'text-raspberry-deep'
+              ? 'text-raspberry-ink'
               : hintTone === 'warning'
                 ? 'text-marigold-ink'
-                : 'text-midnight-soft',
+                : 'text-ink-soft',
           )}
         >
           {error || hint}
@@ -71,8 +71,8 @@ export function Field({
 }
 
 const control =
-  'w-full rounded-control bg-page px-3.5 py-2.5 text-[0.95rem] text-midnight transition-shadow placeholder:text-midnight-soft/70 focus:bg-white focus:shadow-[0_0_0_2px_var(--color-cerulean)] focus:outline-none'
-const invalidControl = 'bg-raspberry-deep/8 shadow-[0_0_0_2px_var(--color-raspberry-deep)]'
+  'w-full rounded-control bg-page px-3.5 py-2.5 text-[0.95rem] text-ink transition-shadow placeholder:text-ink-soft/70 focus:bg-panel focus:shadow-[0_0_0_2px_var(--color-cerulean)] focus:outline-none'
+const invalidControl = 'bg-raspberry-deep/8 shadow-[0_0_0_2px_var(--color-raspberry-ink)]'
 
 type TextFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string

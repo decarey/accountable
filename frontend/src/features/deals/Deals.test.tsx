@@ -130,7 +130,7 @@ describe('deals list', () => {
     expect(chip('New').className).toContain('bg-cerulean-deep')
     expect(chip('Qualified').className).toContain('bg-marigold')
     expect(chip('Proposal').className).toContain('bg-coral')
-    expect(chip('Negotiation').className).toContain('bg-midnight')
+    expect(chip('Negotiation').className).toContain('bg-strong')
     expect(chip('Won').className).toContain('bg-sea-green')
     expect(chip('Lost').className).toContain('bg-sea-mist')
   })
@@ -141,7 +141,7 @@ describe('deals list', () => {
     await screen.findByRole('link', { name: 'Overdue one' })
     const late = screen.getByRole('row', { name: 'Overdue one' })
     expect(within(late).getByText('Late').className).toContain('bg-raspberry-deep')
-    expect(within(late).getByText('1 Nov 2026').className).toContain('text-raspberry-deep')
+    expect(within(late).getByText('1 Nov 2026').className).toContain('text-raspberry-ink')
     const fine = screen.getByRole('row', { name: 'Big order' })
     expect(within(fine).queryByText('Late')).toBeNull()
     expect(within(fine).getByText('15 Jan 2027').className).not.toContain('raspberry')
@@ -515,7 +515,7 @@ describe('deal page', () => {
     expect(screen.getByText('$12,500')).toBeInTheDocument()
     expect(screen.getByText('40%')).toBeInTheDocument()
     expect(screen.getByText('$625')).toBeInTheDocument()
-    expect(screen.getByText('1 Nov 2026').className).toContain('text-raspberry-deep')
+    expect(screen.getByText('1 Nov 2026').className).toContain('text-raspberry-ink')
     const steps = within(screen.getByRole('list', { name: 'Stage' }))
     expect(steps.getAllByRole('button').map((b) => b.textContent)).toEqual([
       'New',

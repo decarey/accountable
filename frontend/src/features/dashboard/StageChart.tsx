@@ -23,10 +23,10 @@ const COLOUR: Record<string, string> = {
   New: 'var(--color-cerulean)',
   Qualified: 'var(--color-marigold)',
   Proposal: 'var(--color-coral)',
-  Negotiation: 'var(--color-midnight)',
+  Negotiation: 'var(--color-strong)',
 }
 
-const AXIS = { fill: 'var(--color-midnight-soft)', fontSize: 12 }
+const AXIS = { fill: 'var(--color-ink-soft)', fontSize: 12 }
 
 type LabelBox = {
   x?: number | string
@@ -60,7 +60,7 @@ export function StageChart({ stages }: { stages: Stage[] }) {
           textAnchor="middle"
           fontSize={12.5}
           fontWeight={600}
-          fill="var(--color-midnight)"
+          fill="var(--color-ink)"
         >
           {formatMoneyAxis(row.value_cents)}
         </text>
@@ -69,7 +69,7 @@ export function StageChart({ stages }: { stages: Stage[] }) {
           y={Number(y) - 6}
           textAnchor="middle"
           fontSize={11}
-          fill="var(--color-midnight-soft)"
+          fill="var(--color-ink-soft)"
         >
           exp {formatMoneyAxis(row.expected_revenue_cents)}
         </text>
@@ -92,7 +92,11 @@ export function StageChart({ stages }: { stages: Stage[] }) {
             <LegendItem swatch={<span className="h-3 w-3 rounded-[3px] bg-midnight-soft" />}>
               Expected revenue
             </LegendItem>
-            <LegendItem swatch={<span className="h-3 w-3 rounded-[3px] bg-midnight-soft/30" />}>
+            <LegendItem
+              swatch={
+                <span className="h-3 w-3 rounded-[3px] bg-midnight-soft opacity-(--chart-faint-opacity)" />
+              }
+            >
               Rest of the value
             </LegendItem>
           </div>
@@ -103,11 +107,7 @@ export function StageChart({ stages }: { stages: Stage[] }) {
               initialDimension={{ width: 420, height: 260 }}
             >
               <BarChart data={rows} margin={{ top: 34, right: 4, bottom: 0, left: 0 }}>
-                <CartesianGrid
-                  vertical={false}
-                  stroke="var(--color-sea-mist)"
-                  strokeOpacity={0.7}
-                />
+                <CartesianGrid vertical={false} stroke="var(--color-line)" strokeOpacity={0.7} />
                 <XAxis
                   dataKey="stage"
                   tick={AXIS}
@@ -158,7 +158,7 @@ export function StageChart({ stages }: { stages: Stage[] }) {
                   stackId="stage"
                   maxBarSize={24}
                   animationDuration={700}
-                  stroke="#fff"
+                  stroke="var(--color-panel)"
                   strokeWidth={0}
                 >
                   {rows.map((r) => (
@@ -173,7 +173,11 @@ export function StageChart({ stages }: { stages: Stage[] }) {
                   animationDuration={700}
                 >
                   {rows.map((r) => (
-                    <Cell key={r.stage} fill={COLOUR[r.stage]} fillOpacity={0.3} />
+                    <Cell
+                      key={r.stage}
+                      fill={COLOUR[r.stage]}
+                      fillOpacity="var(--chart-faint-opacity)"
+                    />
                   ))}
                   <LabelList content={(props) => top(props as LabelBox)} />
                 </Bar>

@@ -46,7 +46,7 @@ function Totals({ board }: { board: Board }) {
       <dl className="flex flex-wrap gap-x-12 gap-y-2">
         {figures.map((figure) => (
           <div key={figure.label}>
-            <dt className="text-[0.8rem] font-semibold tracking-wide text-midnight-soft uppercase">
+            <dt className="text-[0.8rem] font-semibold tracking-wide text-ink-soft uppercase">
               {figure.label}
             </dt>
             <dd className="text-[1.5rem] leading-tight font-semibold">{figure.value}</dd>

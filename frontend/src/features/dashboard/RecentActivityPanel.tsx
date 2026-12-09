@@ -18,13 +18,13 @@ function Entry({ entry }: { entry: Activity }) {
   return (
     <li className="flex items-start gap-3 py-2.5">
       <span
-        className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${system ? 'bg-page' : 'bg-sea-mist/50'}`}
+        className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${system ? 'bg-page' : 'bg-tint/50'}`}
       >
         <Icon className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className={`truncate ${system ? 'text-midnight-soft' : ''}`}>{entry.description}</p>
-        <p className="truncate text-[0.84rem] text-midnight-soft">
+        <p className={`truncate ${system ? 'text-ink-soft' : ''}`}>{entry.description}</p>
+        <p className="truncate text-[0.84rem] text-ink-soft">
           {system ? 'Stage change' : typeLabel[type]} ·{' '}
           <time dateTime={entry.occurred_at} title={title}>
             {label}, {timeOf(entry.occurred_at)}
@@ -34,7 +34,7 @@ function Entry({ entry }: { entry: Activity }) {
               {' · '}
               <Link
                 to={owner.to}
-                className="text-cerulean-deep underline underline-offset-2 hover:decoration-2"
+                className="text-cerulean-ink underline underline-offset-2 hover:decoration-2"
               >
                 {owner.name}
               </Link>

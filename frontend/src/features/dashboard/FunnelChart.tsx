@@ -11,7 +11,7 @@ const fill: Record<string, string> = {
   New: 'bg-cerulean',
   Qualified: 'bg-marigold',
   Proposal: 'bg-coral',
-  Negotiation: 'bg-midnight',
+  Negotiation: 'bg-strong',
   Won: 'bg-sea-green',
 }
 
@@ -59,7 +59,7 @@ export function FunnelChart({ bands }: { bands: Band[] }) {
                   </span>
                   <span
                     role="presentation"
-                    className="pointer-events-none absolute -top-9 left-1/2 z-10 -translate-x-1/2 rounded-control bg-midnight px-3 py-1.5 text-[0.82rem] whitespace-nowrap text-white opacity-0 shadow-lift transition-opacity group-focus-visible:opacity-100 group-hover:opacity-100"
+                    className="pointer-events-none absolute -top-9 left-1/2 z-10 -translate-x-1/2 rounded-control bg-strong px-3 py-1.5 text-[0.82rem] whitespace-nowrap text-white opacity-0 shadow-lift transition-opacity group-focus-visible:opacity-100 group-hover:opacity-100"
                   >
                     {plural(band.count, 'deal')} · {share}% of {bands[0]?.stage as Stage} by value
                   </span>

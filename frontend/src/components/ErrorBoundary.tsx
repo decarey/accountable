@@ -32,7 +32,7 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <Panel role="alert" className="flex min-h-80 flex-col items-start justify-center gap-4">
         <p className="font-serif text-4xl">Something went wrong on this page.</p>
-        <p className="max-w-prose text-midnight-soft">
+        <p className="max-w-prose text-ink-soft">
           Your records are safe. Reload the page, or go back to the dashboard.
         </p>
         <div className="flex gap-3">
@@ -45,7 +45,7 @@ export class ErrorBoundary extends Component<Props, State> {
           </button>
           <a
             href="/"
-            className="rounded-control bg-page px-4 py-2.5 font-medium text-midnight transition-colors hover:bg-sea-mist/60"
+            className="rounded-control bg-page px-4 py-2.5 font-medium text-ink transition-colors hover:bg-tint/60"
           >
             Go to the dashboard
           </a>

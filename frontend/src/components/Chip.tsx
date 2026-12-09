@@ -10,7 +10,7 @@ const tones: Record<ChipTone, string> = {
   marigold: 'bg-marigold text-midnight',
   'sea-green': 'bg-sea-green text-midnight',
   coral: 'bg-coral text-midnight',
-  midnight: 'bg-midnight text-white',
+  midnight: 'bg-strong text-white',
   raspberry: 'bg-raspberry-deep text-white',
   grey: 'bg-sea-mist text-midnight',
 }

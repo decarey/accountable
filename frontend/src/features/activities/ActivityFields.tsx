@@ -7,7 +7,7 @@ import { followUpPresets } from './followUp'
 import { ACTIVITY_TYPES, type ActivityType, typeLabel } from './type'
 
 const control =
-  'rounded-control bg-page px-3 py-2 text-[0.9rem] text-midnight transition-shadow focus:bg-white focus:shadow-[0_0_0_2px_var(--color-cerulean)] focus:outline-none'
+  'rounded-control bg-page px-3 py-2 text-[0.9rem] text-ink transition-shadow focus:bg-panel focus:shadow-[0_0_0_2px_var(--color-cerulean)] focus:outline-none'
 
 /** TL1: Cmd or Ctrl+Enter submits from the text box or a date field. Returns true when it did. */
 export function submitOnShortcut(event: KeyboardEvent, submit: () => void): boolean {
@@ -71,16 +71,16 @@ export function ActivityFields({
           onChange={(event) => onChange({ description: event.target.value })}
           className={clsx(
             control,
-            'min-h-[5.5rem] w-full resize-y px-3.5 py-2.5 text-[0.95rem] placeholder:text-midnight-soft/70',
-            error && 'bg-raspberry-deep/8 shadow-[0_0_0_2px_var(--color-raspberry-deep)]',
+            'min-h-[5.5rem] w-full resize-y px-3.5 py-2.5 text-[0.95rem] placeholder:text-ink-soft/70',
+            error && 'bg-raspberry-deep/8 shadow-[0_0_0_2px_var(--color-raspberry-ink)]',
           )}
         />
         {error ? (
-          <p id={messageId} role="alert" className="text-[0.85rem] text-raspberry-deep">
+          <p id={messageId} role="alert" className="text-[0.85rem] text-raspberry-ink">
             {error}
           </p>
         ) : remaining <= 200 ? (
-          <p className="text-right text-[0.8rem] text-midnight-soft">
+          <p className="text-right text-[0.8rem] text-ink-soft">
             {remaining.toLocaleString('en-US')} characters left
           </p>
         ) : null}
@@ -100,7 +100,7 @@ export function ActivityFields({
                 onClick={() => onChange({ followUp: chosen ? '' : preset.date })}
                 className={clsx(
                   'rounded-full px-3 py-1 text-[0.85rem] font-medium transition-colors',
-                  chosen ? 'bg-midnight text-white' : 'bg-page text-midnight hover:bg-sea-mist/60',
+                  chosen ? 'bg-strong text-white' : 'bg-page text-ink hover:bg-tint/60',
                 )}
               >
                 {preset.label}
@@ -137,7 +137,7 @@ export function ActivityFields({
                   onChange({ when: '' })
                   setShowWhen(false)
                 }}
-                className="text-cerulean-deep hover:underline"
+                className="text-cerulean-ink hover:underline"
               >
                 Use now
               </button>
@@ -149,7 +149,7 @@ export function ActivityFields({
                 onChange({ when: nowLocalInput() })
                 setShowWhen(true)
               }}
-              className="text-midnight-soft hover:text-midnight hover:underline"
+              className="text-ink-soft hover:text-ink hover:underline"
             >
               When: now (change)
             </button>

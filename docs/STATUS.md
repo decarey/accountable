@@ -2,7 +2,7 @@
 
 **MVP complete. All 10 phases are done.** Accountable is a small sales CRM that runs on one computer: a dashboard with charts, a pipeline board, deals, contacts and organizations with search, sort, paging and archive, a timeline and follow-ups on every record, Quick add, global search and keyboard shortcuts. The build followed section 2 of its plan (`docs/changes/mvp/plan.md`) in order, with the spec frozen as committed in `ec69874`. Calls where that spec was silent are in `docs/changes/mvp/DECISIONS.md`; they are now folded into `docs/spec.md`, which describes the product as it stands.
 
-Proof: `npm run check` runs gitleaks, then `npm test`, which runs the static checks, 353 pytest, 262 Vitest and 121 Playwright tests in Chrome, and fails unless every one of the 119 spec IDs has a test or a manual entry (`scripts/check-trace.mjs --strict`). The manual checks are below.
+Proof: `npm run check` runs gitleaks, then `npm test`, which runs the static checks, 353 pytest, 309 Vitest and 126 Playwright tests in Chrome, and fails unless every one of the 124 spec IDs has a test or a manual entry (`scripts/check-trace.mjs --strict`). The manual checks are below.
 
 ## How to run it
 
@@ -102,6 +102,16 @@ The database is `data/accountable.db` (set `DATABASE_URL` to use another). A new
 - CI (`.github/workflows/ci.yml`): one job, `check`, on every push to any branch. It installs gitleaks 8.30.1 (checksum verified) and scans the whole history before anything else is installed, then sets up Node 24 and the latest uv (`astral-sh/setup-uv@v10.4.2`, which has no major tags), runs `npm ci` and `npm run check` with the runner's own Google Chrome, and uploads `test-reports/` and `test-results/` as `playwright-report` when it fails. No secrets.
 - First CI run: `QB1` failed on GitHub's runner. With about 5,000 of each record, `/api/search?q=an` took 138 ms against the 100 ms budget (23 ms on the Mac). Made search faster without touching the budget, with results unchanged: global search no longer counts every match, since it shows no totals (`find_organizations`, `find_contacts` and `find_deals` share the table's query through `_list_query`, and `listing.fetch_rows` fetches a page without the count), and the sort key returns plain ASCII text as it is instead of decomposing it. Search is now 11 ms on the Mac. The board (14 ms here) is the closest to its budget on a slow machine.
 
+## Dark mode (branch `dark-mode`)
+
+Done, see `docs/changes/dark-mode/`. A **Dark mode** button under Search in the sidebar, and the `D` shortcut, switch the whole app. The choice is remembered in this browser, light is the default, and a reload never flashes the other mode (`SH5`, `SH6`, `KB7`, `T11`, `DEC9`).
+
+- How: `theme.css` splits brand colours (fixed) from role tokens (`page`, `panel`, `ink`, `ink-soft`, `tint`, `line`, `strong`, the `-ink` text shades and two `-on-strong` shades). A `:root[data-theme='dark']` block gives the roles their dark values. `lib/theme.ts` sets the attribute and remembers it, and a small script in `index.html` applies it before the first paint. No new dependency.
+- Tests: `theme/tokens.test.ts` checks every light value is unchanged, every text pairing passes AA in both modes, and that no `.tsx` hard-codes a colour. `lib/theme.test.ts`, `Sidebar.test.tsx` and `lib/shortcuts.test.ts` cover the logic and the button. `e2e/theme.spec.ts` covers the toggle, `D`, the reload and the sections. Both axe passes in `e2e/accessibility.spec.ts` now run in dark mode too. Removing the script from `index.html` makes the reload test fail, so the no-flash check works.
+- Light mode unchanged, checked by eye and by pixel: 12 screens (every section, each record page, not-found, Add deal, Search and Quick add) were photographed before the change and after it, on the same database, and compared. Outside the sidebar every screen is identical, apart from up to 4/255 shading in the "Pipeline by stage" faint bars. That is the same as the noise between two runs of the same code. Inside the sidebar the only change is the new button, which moves Quick add and Search up one row.
+- Dark mode seen in Chrome at 1440 by 900: every section, the record pages, the Add deal and Quick add dialogs, and the palette. The screenshots of the dashboard and pipeline in both modes are in `docs/changes/dark-mode/`.
+- Known: on a deal page, the Won or Lost button for the current stage is disabled and drawn at half strength. It was already pale in light mode, and in dark mode it is hard to read. WCAG exempts disabled controls, so it is left for a later change (see Later).
+
 ## Manual checks (phase 10, real Chrome)
 
 Each was done by eye in Google Chrome, not only by a test.
@@ -158,7 +168,9 @@ Nothing.
 
 ## Later
 
-Ideas outside the spec go here until a change takes them up. The MVP's suggested spec changes are in section 4 of `docs/changes/mvp/DECISIONS.md`.
+Ideas outside the spec go here until a change takes them up.
+
+- The deal page's current-stage Won or Lost button is shown disabled at half strength, which is hard to read, most of all in dark mode. Showing it as a pressed or current state instead would fix both modes. The MVP's suggested spec changes are in section 4 of `docs/changes/mvp/DECISIONS.md`.
 
 ## Next
 

@@ -48,18 +48,18 @@ export function TimelinePanel({
         <ErrorState message="The timeline didn't load." onRetry={() => void query.refetch()} />
       ) : entries.length === 0 ? (
         // TL4: the form above is already focused.
-        <p className="py-2 text-midnight-soft">
+        <p className="py-2 text-ink-soft">
           {canLog ? 'Nothing logged yet. Log the first call.' : 'Nothing logged yet.'}
         </p>
       ) : (
-        <ol className="divide-y divide-sea-mist/50" aria-label={`${heading} entries`}>
+        <ol className="divide-y divide-tint/50" aria-label={`${heading} entries`}>
           {entries.map((entry) => (
             <TimelineEntry key={entry.id} entry={entry} showOwner={scope.kind === 'organization'} />
           ))}
         </ol>
       )}
       {entries.length >= TIMELINE_LIMIT ? (
-        <p className="pt-3 text-[0.9rem] text-midnight-soft">
+        <p className="pt-3 text-[0.9rem] text-ink-soft">
           Showing the latest {TIMELINE_LIMIT} entries. Older ones are kept but not shown here.
         </p>
       ) : null}

@@ -152,7 +152,7 @@ function OrganizationForm({
           {...register('notes')}
         />
         {formError ? (
-          <p role="alert" className="text-[0.9rem] text-raspberry-deep">
+          <p role="alert" className="text-[0.9rem] text-raspberry-ink">
             {formError}
           </p>
         ) : null}

@@ -7,7 +7,7 @@ export function NotFound() {
   return (
     <Panel className="flex min-h-80 flex-col items-start justify-center gap-4">
       <p className="font-serif text-4xl">We can't find that page.</p>
-      <p className="max-w-prose text-midnight-soft">
+      <p className="max-w-prose text-ink-soft">
         The link may be old, or the record may have been archived.
       </p>
       <Link

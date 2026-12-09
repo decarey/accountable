@@ -3,8 +3,9 @@
 
 @layer base {
   html {
+    color-scheme: light;
     background: var(--color-page);
-    color: var(--color-midnight);
+    color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     /* SH3: laptop and desktop only, 1100px minimum */
@@ -15,7 +16,7 @@
     min-height: 100vh;
   }
   :focus-visible {
-    outline: 2px solid var(--color-midnight);
+    outline: 2px solid var(--color-ink);
     outline-offset: 2px;
   }
   ::selection {
@@ -67,7 +68,7 @@
 @keyframes row-highlight {
   0%,
   60% {
-    background-color: color-mix(in srgb, var(--color-sea-green) 28%, white);
+    background-color: color-mix(in srgb, var(--color-sea-green) 28%, var(--color-panel));
   }
   100% {
     background-color: transparent;
@@ -102,9 +103,9 @@
   .animate-shimmer {
     background-image: linear-gradient(
       100deg,
-      var(--color-sea-mist) 30%,
-      color-mix(in srgb, var(--color-sea-mist) 40%, white) 50%,
-      var(--color-sea-mist) 70%
+      var(--color-tint) 30%,
+      color-mix(in srgb, var(--color-tint) 40%, var(--color-panel)) 50%,
+      var(--color-tint) 70%
     );
     background-size: 200% 100%;
     animation: shimmer 1.6s linear infinite;

@@ -13,7 +13,7 @@ import { StatusChip } from './StatusChip'
 import { statusFilterOptions } from './status'
 
 function Dash() {
-  return <span className="text-midnight-soft">–</span>
+  return <span className="text-ink-soft">–</span>
 }
 
 const nameColumn: ColumnDef<Contact, unknown> = {

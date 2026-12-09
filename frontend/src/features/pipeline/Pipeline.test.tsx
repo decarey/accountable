@@ -192,7 +192,7 @@ describe('pipeline board', () => {
     expect(within(fine).queryByText('Late')).toBeNull()
     const marked = screen.getByRole('button', { name: /Deal 3/ })
     expect(within(marked).getByText('Late').className).toContain('bg-raspberry-deep')
-    expect(within(marked).getByText('1 Oct 2026').className).toContain('text-raspberry-deep')
+    expect(within(marked).getByText('1 Oct 2026').className).toContain('text-raspberry-ink')
   })
 
   it('[P2] a click on a card opens its deal', async () => {

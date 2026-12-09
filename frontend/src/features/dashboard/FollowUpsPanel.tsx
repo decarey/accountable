@@ -59,7 +59,7 @@ function FollowUpRow({ entry }: { entry: Activity }) {
   const body = (
     <>
       <span className="block truncate font-medium">{entry.description}</span>
-      {who ? <span className="block truncate text-[0.85rem] text-midnight-soft">{who}</span> : null}
+      {who ? <span className="block truncate text-[0.85rem] text-ink-soft">{who}</span> : null}
     </>
   )
 
@@ -89,11 +89,11 @@ function FollowUpRow({ entry }: { entry: Activity }) {
       <span className="shrink-0 text-right text-[0.85rem]">
         {entry.overdue ? (
           <>
-            <span className="block font-semibold text-raspberry-deep">{formatDate(date)}</span>
-            <span className="block text-raspberry-deep">{overdueLabel(entry.days_overdue)}</span>
+            <span className="block font-semibold text-raspberry-ink">{formatDate(date)}</span>
+            <span className="block text-raspberry-ink">{overdueLabel(entry.days_overdue)}</span>
           </>
         ) : (
-          <span className="block text-midnight-soft" title={formatDate(date)}>
+          <span className="block text-ink-soft" title={formatDate(date)}>
             {describeDate(date).label}
           </span>
         )}
@@ -117,9 +117,7 @@ export function FollowUpsPanel({ followUps }: { followUps: Dashboard['follow_ups
       delay={350}
       aside={
         total > 0 ? (
-          <span className="text-[0.86rem] text-midnight-soft">
-            {plural(total, 'open follow-up')}
-          </span>
+          <span className="text-[0.86rem] text-ink-soft">{plural(total, 'open follow-up')}</span>
         ) : null
       }
     >

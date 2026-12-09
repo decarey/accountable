@@ -62,7 +62,7 @@ export function Dialog({
                 {title}
               </RadixDialog.Title>
               {description ? (
-                <RadixDialog.Description className="mt-1.5 text-[0.95rem] text-midnight-soft">
+                <RadixDialog.Description className="mt-1.5 text-[0.95rem] text-ink-soft">
                   {description}
                 </RadixDialog.Description>
               ) : (
@@ -71,7 +71,7 @@ export function Dialog({
             </div>
             <RadixDialog.Close
               aria-label="Close"
-              className="-mt-1 -mr-2 grid h-9 w-9 shrink-0 place-items-center rounded-control text-midnight-soft transition-colors hover:bg-page hover:text-midnight"
+              className="-mt-1 -mr-2 grid h-9 w-9 shrink-0 place-items-center rounded-control text-ink-soft transition-colors hover:bg-page hover:text-ink"
             >
               <CloseIcon />
             </RadixDialog.Close>

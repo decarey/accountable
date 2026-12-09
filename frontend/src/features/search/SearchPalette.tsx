@@ -36,13 +36,13 @@ function Row({
       disabled={disabled}
       className="flex cursor-pointer items-center gap-3 rounded-control px-3 py-2.5 data-[selected=true]:bg-page"
     >
-      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sea-mist/50 text-midnight">
+      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-tint/50 text-ink">
         {icon}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{title}</span>
         {detail ? (
-          <span className="block truncate text-[0.85rem] text-midnight-soft">{detail}</span>
+          <span className="block truncate text-[0.85rem] text-ink-soft">{detail}</span>
         ) : null}
       </span>
     </Command.Item>
@@ -170,28 +170,28 @@ export function SearchPalette({
           <RadixDialog.Title className="sr-only">Search</RadixDialog.Title>
           <Command shouldFilter={false} loop label="Search" value={selected} onValueChange={select}>
             <div className="flex items-center gap-3 px-5 py-4">
-              <SearchIcon className="h-5 w-5 shrink-0 text-midnight-soft" />
+              <SearchIcon className="h-5 w-5 shrink-0 text-ink-soft" />
               <Command.Input
                 value={text}
                 onValueChange={setText}
                 placeholder="Search organizations, contacts and deals"
                 aria-label="Search"
                 maxLength={MAX_SEARCH_LENGTH}
-                className="min-w-0 flex-1 bg-transparent text-[1.05rem] text-midnight outline-none placeholder:text-midnight-soft"
+                className="min-w-0 flex-1 bg-transparent text-[1.05rem] text-ink outline-none placeholder:text-ink-soft"
               />
-              <kbd className="rounded-md bg-page px-1.5 py-0.5 font-mono text-[0.7rem] text-midnight-soft">
+              <kbd className="rounded-md bg-page px-1.5 py-0.5 font-mono text-[0.7rem] text-ink-soft">
                 Esc
               </kbd>
             </div>
             <Command.List
               aria-busy={!current}
               data-stale={!current}
-              className="max-h-[52vh] overflow-y-auto bg-white px-2 py-2 data-[stale=true]:opacity-60 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[0.74rem] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-midnight-soft [&_[cmdk-group-heading]]:uppercase"
+              className="max-h-[52vh] overflow-y-auto bg-panel px-2 py-2 data-[stale=true]:opacity-60 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-[0.74rem] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-ink-soft [&_[cmdk-group-heading]]:uppercase"
             >
               {results ? (
                 <Results results={results} recent={typed === ''} stale={!current} open={jump} />
               ) : search.isError ? (
-                <p role="alert" className="px-3 py-8 text-center text-midnight-soft">
+                <p role="alert" className="px-3 py-8 text-center text-ink-soft">
                   Search didn&apos;t load. Try again in a moment.
                 </p>
               ) : (
@@ -201,14 +201,14 @@ export function SearchPalette({
                 </div>
               )}
               {current && total === 0 ? (
-                <p role="status" className="px-3 py-8 text-center text-midnight-soft">
+                <p role="status" className="px-3 py-8 text-center text-ink-soft">
                   {typed === ''
                     ? 'Nothing here yet. Add an organization to get started.'
                     : `Nothing found for '${typed}'.`}
                 </p>
               ) : null}
             </Command.List>
-            <p className="flex gap-4 bg-page/60 px-5 py-2.5 text-[0.78rem] text-midnight-soft">
+            <p className="flex gap-4 bg-page/60 px-5 py-2.5 text-[0.78rem] text-ink-soft">
               <span>↑ ↓ to move</span>
               <span>Enter to open</span>
               <span>Esc to close</span>

@@ -11,7 +11,7 @@ export function WelcomeBanner() {
   return (
     <Panel
       aria-label="Welcome"
-      className="animate-rise-in flex items-center justify-between gap-6 !bg-midnight !py-4 text-white"
+      className="animate-rise-in flex items-center justify-between gap-6 !bg-strong !py-4 text-white"
     >
       <p className="max-w-3xl text-[0.95rem]">
         This is sample data so you can look around. Reset it any time with{' '}

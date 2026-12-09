@@ -182,7 +182,7 @@ export function DataTable<T extends { id: number }>(props: DataTableProps<T>) {
                               : undefined
                           }
                           className={clsx(
-                            'sticky top-0 z-10 bg-panel px-2.5 py-2.5 text-[0.78rem] whitespace-nowrap font-semibold tracking-wide text-midnight-soft uppercase shadow-[0_1px_0_var(--color-sea-mist)]',
+                            'sticky top-0 z-10 bg-panel px-2.5 py-2.5 text-[0.78rem] whitespace-nowrap font-semibold tracking-wide text-ink-soft uppercase shadow-[0_1px_0_var(--color-line)]',
                             meta?.align === 'right' && 'text-right',
                           )}
                         >
@@ -191,8 +191,8 @@ export function DataTable<T extends { id: number }>(props: DataTableProps<T>) {
                               type="button"
                               onClick={() => params.cycleSort(sortKey)}
                               className={clsx(
-                                'inline-flex items-center gap-1 rounded-md uppercase transition-colors hover:text-midnight',
-                                active && 'text-midnight',
+                                'inline-flex items-center gap-1 rounded-md uppercase transition-colors hover:text-ink',
+                                active && 'text-ink',
                               )}
                             >
                               {flexRender(header.column.columnDef.header, header.getContext())}
@@ -212,7 +212,7 @@ export function DataTable<T extends { id: number }>(props: DataTableProps<T>) {
                     })}
                     <th
                       scope="col"
-                      className="sticky top-0 z-10 w-24 bg-panel shadow-[0_1px_0_var(--color-sea-mist)]"
+                      className="sticky top-0 z-10 w-24 bg-panel shadow-[0_1px_0_var(--color-line)]"
                     >
                       <span className="sr-only">Actions</span>
                     </th>
@@ -340,7 +340,7 @@ function EmptyTable({
         <button
           type="button"
           onClick={onClearSearch}
-          className="rounded-control bg-page px-4 py-2.5 text-[0.92rem] font-medium text-midnight transition-colors hover:bg-sea-mist/60"
+          className="rounded-control bg-page px-4 py-2.5 text-[0.92rem] font-medium text-ink transition-colors hover:bg-tint/60"
         >
           Clear search
         </button>
@@ -456,14 +456,14 @@ function SearchBox({
   return (
     <label className="relative block w-full max-w-sm">
       <span className="sr-only">{label}</span>
-      <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 h-[18px] w-[18px] -translate-y-1/2 text-midnight-soft" />
+      <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 h-[18px] w-[18px] -translate-y-1/2 text-ink-soft" />
       <input
         type="search"
         maxLength={MAX_SEARCH_LENGTH}
         value={text}
         placeholder={label}
         onChange={(event) => setText(event.target.value)}
-        className="w-full rounded-control bg-page py-2.5 pr-3 pl-10 text-[0.95rem] transition-shadow placeholder:text-midnight-soft/70 focus:bg-white focus:shadow-[0_0_0_2px_var(--color-cerulean)] focus:outline-none"
+        className="w-full rounded-control bg-page py-2.5 pr-3 pl-10 text-[0.95rem] transition-shadow placeholder:text-ink-soft/70 focus:bg-panel focus:shadow-[0_0_0_2px_var(--color-cerulean)] focus:outline-none"
       />
     </label>
   )
@@ -489,7 +489,7 @@ function Pager({
   return (
     <nav
       aria-label="Pages"
-      className="mt-3 flex h-11 items-center justify-between gap-3 text-[0.9rem] text-midnight-soft"
+      className="mt-3 flex h-11 items-center justify-between gap-3 text-[0.9rem] text-ink-soft"
     >
       <p aria-live="polite" className="min-w-0 tabular-nums">
         {loading || total === undefined

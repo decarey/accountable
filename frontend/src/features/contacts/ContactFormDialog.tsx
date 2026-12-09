@@ -160,14 +160,14 @@ function ContactForm({
           <div className="flex flex-col gap-1.5">
             <label htmlFor="contact-status" className="text-[0.88rem] font-semibold">
               Status{' '}
-              <span aria-hidden="true" className="text-raspberry-deep">
+              <span aria-hidden="true" className="text-raspberry-ink">
                 *
               </span>
             </label>
             <select
               id="contact-status"
               aria-required
-              className="w-full rounded-control bg-page px-3.5 py-2.5 text-[0.95rem] focus:bg-white focus:shadow-[0_0_0_2px_var(--color-cerulean)] focus:outline-none"
+              className="w-full rounded-control bg-page px-3.5 py-2.5 text-[0.95rem] focus:bg-panel focus:shadow-[0_0_0_2px_var(--color-cerulean)] focus:outline-none"
               {...register('status')}
             >
               {CONTACT_STATUSES.map((status) => (
@@ -205,7 +205,7 @@ function ContactForm({
           )}
         />
         {formError ? (
-          <p role="alert" className="text-[0.9rem] text-raspberry-deep">
+          <p role="alert" className="text-[0.9rem] text-raspberry-ink">
             {formError}
           </p>
         ) : null}

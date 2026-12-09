@@ -7,9 +7,9 @@ type Variant = 'primary' | 'secondary' | 'danger' | 'ghost'
 const variants: Record<Variant, string> = {
   // Sea Green carries Midnight text (brand), Raspberry uses its deeper shade so white text passes AA (AMB-39).
   primary: 'bg-sea-green text-midnight hover:bg-sea-green/85 active:bg-sea-green/75',
-  secondary: 'bg-page text-midnight hover:bg-sea-mist/60 active:bg-sea-mist',
+  secondary: 'bg-page text-ink hover:bg-tint/60 active:bg-tint',
   danger: 'bg-raspberry-deep text-white hover:bg-raspberry-deep/90 active:bg-raspberry-deep/80',
-  ghost: 'bg-transparent text-midnight hover:bg-page active:bg-sea-mist/60',
+  ghost: 'bg-transparent text-ink hover:bg-page active:bg-tint/60',
 }
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -58,10 +58,10 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       aria-label={label}
       title={label}
       className={clsx(
-        'grid h-9 w-9 place-items-center rounded-control text-midnight-soft transition-colors duration-150',
+        'grid h-9 w-9 place-items-center rounded-control text-ink-soft transition-colors duration-150',
         tone === 'danger'
-          ? 'hover:bg-raspberry-deep/10 hover:text-raspberry-deep'
-          : 'hover:bg-page hover:text-midnight',
+          ? 'hover:bg-raspberry-deep/10 hover:text-raspberry-ink'
+          : 'hover:bg-page hover:text-ink',
         className,
       )}
       {...props}

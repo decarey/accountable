@@ -23,13 +23,11 @@ function Figure({
       className="animate-rise-in flex flex-col gap-1.5 !p-5"
       style={{ animationDelay: `${delay}ms` }}
     >
-      <p className="text-[0.74rem] font-semibold tracking-wide text-midnight-soft uppercase">
-        {label}
-      </p>
+      <p className="text-[0.74rem] font-semibold tracking-wide text-ink-soft uppercase">{label}</p>
       <p className="text-[1.9rem] leading-tight font-semibold tracking-tight tabular-nums">
         {value}
       </p>
-      <p className="text-[0.86rem] text-midnight-soft">{note}</p>
+      <p className="text-[0.86rem] text-ink-soft">{note}</p>
     </Panel>
   )
 }
@@ -62,7 +60,7 @@ export function Figures({ figures }: { figures: Dashboard['figures'] }) {
         value={
           <Link
             to={routes.deals({ late: 'true' })}
-            className="rounded-control transition-colors hover:text-raspberry-deep focus-visible:outline-2"
+            className="rounded-control transition-colors hover:text-raspberry-ink focus-visible:outline-2"
           >
             {figures.late_count}
           </Link>
@@ -71,10 +69,7 @@ export function Figures({ figures }: { figures: Dashboard['figures'] }) {
           figures.late_count === 0 ? (
             'Nothing is past its close date'
           ) : (
-            <Link
-              to={routes.deals({ late: 'true' })}
-              className="text-cerulean-deep hover:underline"
-            >
+            <Link to={routes.deals({ late: 'true' })} className="text-cerulean-ink hover:underline">
               See {figures.late_count === 1 ? 'it' : 'them'} in Deals
             </Link>
           )

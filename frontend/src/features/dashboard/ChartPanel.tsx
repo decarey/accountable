@@ -26,7 +26,7 @@ export function ChartPanel({
       <div className="mb-4 flex items-start justify-between gap-4">
         <div>
           <h2 className="text-[1.05rem] leading-tight font-semibold">{title}</h2>
-          {subtitle ? <p className="mt-0.5 text-[0.86rem] text-midnight-soft">{subtitle}</p> : null}
+          {subtitle ? <p className="mt-0.5 text-[0.86rem] text-ink-soft">{subtitle}</p> : null}
         </div>
         {aside}
       </div>
@@ -38,7 +38,7 @@ export function ChartPanel({
 /** D8: every panel has a one-line empty state. */
 export function PanelEmpty({ children }: { children: ReactNode }) {
   return (
-    <p className="grid flex-1 place-items-center rounded-control bg-page/70 px-4 py-10 text-center text-midnight-soft">
+    <p className="grid flex-1 place-items-center rounded-control bg-page/70 px-4 py-10 text-center text-ink-soft">
       {children}
     </p>
   )
@@ -47,7 +47,7 @@ export function PanelEmpty({ children }: { children: ReactNode }) {
 /** A swatch and a name, for a chart legend. */
 export function LegendItem({ swatch, children }: { swatch: ReactNode; children: ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-2 text-[0.84rem] text-midnight-soft">
+    <span className="inline-flex items-center gap-2 text-[0.84rem] text-ink-soft">
       {swatch}
       {children}
     </span>
@@ -98,7 +98,7 @@ export function TooltipCard({
   rows: { swatch: ReactNode; label: string; value: string }[]
 }) {
   return (
-    <div className="rounded-control bg-midnight px-3.5 py-2.5 text-[0.85rem] text-white shadow-lift">
+    <div className="rounded-control bg-strong px-3.5 py-2.5 text-[0.85rem] text-white shadow-lift">
       <p className="mb-1 font-semibold">{title}</p>
       {rows.map((row) => (
         <p key={row.label} className="flex items-center gap-2 text-sea-mist">

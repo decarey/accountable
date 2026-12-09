@@ -1,7 +1,14 @@
 /*
  * Brand tokens. This file is the single source: Tailwind reads it, and the
- * contrast test parses it. Hex values come from the brand skill; the "-ink" and
- * "-deep" shades are the darker versions used for small text and chips (AMB-39).
+ * contrast test parses it. Hex values come from the brand skill; the "-deep"
+ * shades are the darker fills that carry white text (AMB-39).
+ *
+ * Two kinds of token (SH6, T11):
+ * - Brand colours and "-deep" fills keep one value in both modes, so a chip
+ *   reads the same in light and dark.
+ * - Role tokens (surfaces, ink, washes, lines, "-ink" text shades, "strong")
+ *   are given their dark values in the block at the end of this file. Their
+ *   light values are the ones the app used before dark mode existed.
  */
 @theme {
   /* Brand colours */
@@ -13,19 +20,34 @@
   --color-midnight: #073b4c;
   --color-sea-mist: #cdd8db;
 
-  /* Darker shades for small text and chip fills on light surfaces (AA, 4.5:1) */
-  --color-sea-green-ink: #037c5d;
-  --color-marigold-ink: #8a6825;
-  --color-coral-ink: #a15b46;
+  /* Darker fills that carry white text (AA, 4.5:1) */
   --color-cerulean-deep: #0f7799;
   --color-raspberry-deep: #c43a5b;
 
-  /* Surfaces */
+  /* Midnight at reduced strength, as a fill under white text */
+  --color-midnight-soft: #476470;
+
+  /* Roles: these change in dark mode */
   --color-page: #f0f4f5;
   --color-panel: #ffffff;
-
-  /* Quieter ink for secondary text: Midnight at reduced strength that still passes AA */
-  --color-midnight-soft: #476470;
+  --color-ink: #073b4c;
+  /* Quieter ink for secondary text that still passes AA */
+  --color-ink-soft: #476470;
+  /* Hover and selected washes, used at reduced strength */
+  --color-tint: #cdd8db;
+  /* Hairlines: the table header rule and chart grid lines */
+  --color-line: #cdd8db;
+  /* Midnight where it is a fill under white text */
+  --color-strong: #073b4c;
+  /* Small coloured text on a surface (AA, 4.5:1) */
+  --color-sea-green-ink: #037c5d;
+  --color-marigold-ink: #8a6825;
+  --color-coral-ink: #a15b46;
+  --color-cerulean-ink: #0f7799;
+  --color-raspberry-ink: #c43a5b;
+  /* Brand colours on a "strong" fill: the toast's icons and action */
+  --color-sea-green-on-strong: #06d6a0;
+  --color-coral-on-strong: #f78c6b;
 
   --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
   --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
@@ -36,4 +58,33 @@
 
   --shadow-panel: 0 1px 2px rgb(7 59 76 / 0.04), 0 8px 24px -12px rgb(7 59 76 / 0.1);
   --shadow-lift: 0 2px 4px rgb(7 59 76 / 0.06), 0 16px 32px -16px rgb(7 59 76 / 0.22);
+}
+
+/* How strongly a chart draws the faint part of a bar ("rest of the value"); stronger on black. */
+:root {
+  --chart-faint-opacity: 0.3;
+}
+
+/* Dark mode (SH6, T11): only role tokens change. Surfaces and ink come from the brand skill. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-page: #04232e;
+  --color-panel: #000000;
+  --color-ink: #cdd8db;
+  --color-ink-soft: #8fa9b2;
+  --color-tint: #24505f;
+  --color-line: #24505f;
+  /* Deep Teal: Midnight is too close to black to show as a fill */
+  --color-strong: #2a6478;
+  --color-sea-green-ink: #06d6a0;
+  --color-marigold-ink: #ffc145;
+  --color-coral-ink: #f78c6b;
+  --color-cerulean-ink: #4fb3d9;
+  --color-raspberry-ink: #ff7b98;
+  --color-sea-green-on-strong: #8ff5d6;
+  --color-coral-on-strong: #ffb59e;
+  --chart-faint-opacity: 0.5;
+
+  --shadow-panel: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.5);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.35), 0 16px 32px -16px rgb(0 0 0 / 0.7);
 }

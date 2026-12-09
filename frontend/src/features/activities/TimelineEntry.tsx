@@ -41,7 +41,7 @@ export function TimelineEntry({
 
   return (
     <li className={clsx('flex gap-3 py-3', pending && 'opacity-70')} data-entry>
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sea-mist/50 text-midnight">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-tint/50 text-ink">
         <Icon className="h-[18px] w-[18px]" />
       </span>
       <div className="min-w-0 flex-1">
@@ -49,8 +49,8 @@ export function TimelineEntry({
           <EditForm entry={entry} onDone={() => setMode('view')} />
         ) : (
           <>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.85rem] text-midnight-soft">
-              <span className="font-semibold text-midnight">{label}</span>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.85rem] text-ink-soft">
+              <span className="font-semibold text-ink">{label}</span>
               <span aria-hidden="true">·</span>
               <time dateTime={entry.occurred_at} title={when.title}>
                 {when.text}
@@ -90,7 +90,7 @@ export function TimelineEntry({
 function SystemEntry({ entry, showOwner }: { entry: Activity; showOwner: boolean }) {
   const when = whenOf(entry.occurred_at)
   return (
-    <li className="flex items-center gap-3 py-2 text-[0.88rem] text-midnight-soft">
+    <li className="flex items-center gap-3 py-2 text-[0.88rem] text-ink-soft">
       <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-page">
         <ArrowRightIcon className="h-4 w-4" />
       </span>
@@ -99,7 +99,7 @@ function SystemEntry({ entry, showOwner }: { entry: Activity; showOwner: boolean
         {when.text}
       </span>
       {showOwner && entry.deal ? (
-        <Link to={routes.deal(entry.deal.id)} className="text-cerulean-deep hover:underline">
+        <Link to={routes.deal(entry.deal.id)} className="text-cerulean-ink hover:underline">
           {entry.deal.name}
         </Link>
       ) : null}
@@ -114,12 +114,12 @@ function EntryOwners({ entry }: { entry: Activity }) {
     <>
       <span aria-hidden="true">·</span>
       {entry.contact ? (
-        <Link to={routes.contact(entry.contact.id)} className="text-cerulean-deep hover:underline">
+        <Link to={routes.contact(entry.contact.id)} className="text-cerulean-ink hover:underline">
           {entry.contact.name}
         </Link>
       ) : null}
       {entry.deal ? (
-        <Link to={routes.deal(entry.deal.id)} className="text-cerulean-deep hover:underline">
+        <Link to={routes.deal(entry.deal.id)} className="text-cerulean-ink hover:underline">
           {entry.deal.name}
         </Link>
       ) : null}

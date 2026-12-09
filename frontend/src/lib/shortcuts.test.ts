@@ -32,6 +32,21 @@ describe('shortcutFor', () => {
     expect(shortcutFor(press('Q'), false)).toBe('quick-add')
   })
 
+  it('[KB7] D switches between light and dark mode, in either case', () => {
+    expect(shortcutFor(press('d'), false)).toBe('theme')
+    expect(shortcutFor(press('D'), false)).toBe('theme')
+  })
+
+  it('[KB6] [KB7] D is ignored in a field, with a modifier held, or with a dialog open', () => {
+    const field = document.createElement('input')
+    document.body.append(field)
+    expect(shortcutFor(press('d', {}, field), false)).toBeNull()
+    expect(shortcutFor(press('d', { metaKey: true }), false)).toBeNull()
+    expect(shortcutFor(press('d', { ctrlKey: true }), false)).toBeNull()
+    expect(shortcutFor(press('d', { altKey: true }), false)).toBeNull()
+    expect(shortcutFor(press('d'), true)).toBeNull()
+  })
+
   it('[KB6] the letters are ignored while typing in a field', () => {
     for (const tag of ['input', 'textarea', 'select']) {
       const field = document.createElement(tag)

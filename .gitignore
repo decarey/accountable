@@ -20,6 +20,7 @@ pnpm-debug.log*
 
 # Playwright
 test-results/
+test-reports/
 playwright-report/
 playwright/.cache/
 blob-report/
@@ -50,6 +51,8 @@ coverage/
 *.db-journal
 *.db-wal
 *.db-shm
+# Backups the reset command saves beside the database
+*.backup-*
 
 # Supabase CLI local state
 supabase/.temp/

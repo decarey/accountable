@@ -3,7 +3,11 @@ import { CONTACT_STATUSES } from './status'
 
 export const NAME_LIMIT = 120
 
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+// The same shape as the server's: nothing that means something in a link (? & # % , ; < > quotes,
+// slashes, brackets), and no control characters.
+const PART = String.raw`[^@\s?&#%,;<>"\\/()\[\]]`
+const EMAIL = new RegExp(`^${PART}+@${PART}+\\.${PART}+$`)
+const CONTROL = /\p{Cc}/u
 const PHONE = /^[0-9 +\-()]+$/
 
 /** The same rules as the server, so the message shows on blur. The server still decides. */
@@ -16,9 +20,12 @@ export const contactSchema = z.object({
   email: z
     .string()
     .trim()
-    .refine((value) => value === '' || (value.length <= 255 && EMAIL.test(value)), {
-      message: 'Enter an email like name@example.com.',
-    }),
+    .refine(
+      (value) => value === '' || (value.length <= 255 && EMAIL.test(value) && !CONTROL.test(value)),
+      {
+        message: 'Enter an email like name@example.com.',
+      },
+    ),
   phone: z
     .string()
     .trim()

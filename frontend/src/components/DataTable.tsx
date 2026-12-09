@@ -24,6 +24,7 @@ import {
 } from './icons'
 import { Skeleton } from './Skeleton'
 import type { TableParams } from './useTableParams'
+import { MAX_SEARCH_LENGTH } from '../lib/limits'
 
 export const PAGE_SIZE = 25
 
@@ -393,6 +394,7 @@ function SearchBox({
       <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 h-[18px] w-[18px] -translate-y-1/2 text-midnight-soft" />
       <input
         type="search"
+        maxLength={MAX_SEARCH_LENGTH}
         value={text}
         placeholder={label}
         onChange={(event) => setText(event.target.value)}

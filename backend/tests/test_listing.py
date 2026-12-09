@@ -50,10 +50,15 @@ def test_search_text_is_taken_literally_not_as_a_pattern(client: TestClient, mak
 def test_the_default_order_is_name_ascending_ignoring_nothing_else(
     client: TestClient, sample: Factory
 ) -> None:
-    # Plain ascending on the stored text; "atlas" sorts after the capitals in a binary sort,
-    # which is what the database does. The point is that it is stable and ascending.
+    # Ascending ignoring case: "atlas" sits among the A names, not after the capitals (AMB-84).
     result = names(client)
-    assert result == sorted(result)
+    assert result == [
+        "atlas Engineering",
+        "Brightwave Software",
+        "Harborview Clinics",
+        "Zephyr Foods",
+    ]
+    assert result == sorted(result, key=str.lower)
 
 
 @pytest.mark.spec("T2", "A2")
@@ -67,9 +72,9 @@ def test_every_text_column_sorts_both_ways(
     if column in ("name", "industry", "website"):
         key = {"name": "name", "industry": "industry", "website": "website"}[column]
         present = [row[key] for row in ascending if row[key] is not None]
-        assert present == sorted(present)
+        assert present == sorted(present, key=str.lower)
         present_desc = [row[key] for row in descending if row[key] is not None]
-        assert present_desc == sorted(present_desc, reverse=True)
+        assert present_desc == sorted(present_desc, key=str.lower, reverse=True)
 
 
 @pytest.mark.spec("T2")

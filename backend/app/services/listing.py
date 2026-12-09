@@ -8,12 +8,14 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import ColumnElement, Row, Select, func, or_, select
+from sqlalchemy import ColumnElement, Row, Select, String, func, or_, select
 from sqlalchemy.engine import Connection
 
+from app.db.text import fold, fold_text, sort_key
 from app.errors import Invalid
 
 MAX_PAGE_SIZE = 100
+MAX_QUERY_LENGTH = 200  # SQLite refuses a LIKE pattern past 50,000 bytes; nobody types more
 MAX_PAGE = 1_000_000  # far past any real list, and keeps the offset a sane number
 DEFAULT_PAGE_SIZE = 25  # DEC5
 
@@ -46,9 +48,12 @@ def make_params(
         fields["page"] = f"Page must be between 1 and {MAX_PAGE:,}."
     if not 1 <= page_size <= MAX_PAGE_SIZE:
         fields["page_size"] = f"Page size must be between 1 and {MAX_PAGE_SIZE}."
+    text = (q or "").strip()
+    if len(text) > MAX_QUERY_LENGTH:
+        fields["q"] = f"Search for {MAX_QUERY_LENGTH} characters or fewer."
     if fields:
         raise Invalid(fields)
-    return ListParams((q or "").strip(), sort or None, order or None, page, page_size)
+    return ListParams(text, sort or None, order or None, page, page_size)
 
 
 def _escape_like(text: str) -> str:
@@ -59,8 +64,8 @@ def search_filter(q: str, columns: Sequence[ColumnElement[Any]]) -> ColumnElemen
     """Case-insensitive 'contains' across several columns (T1). No search text means no filter."""
     if not q:
         return None
-    pattern = f"%{_escape_like(q.lower())}%"
-    return or_(*(func.lower(column).like(pattern, escape="\\") for column in columns))
+    pattern = f"%{_escape_like(fold_text(q))}%"
+    return or_(*(fold(column).like(pattern, escape="\\") for column in columns))
 
 
 def sort_clauses(
@@ -78,6 +83,8 @@ def sort_clauses(
     if key not in sortable:
         raise Invalid({"sort": f"You can sort by: {', '.join(sortable)}."})
     column = sortable[key]
+    if isinstance(getattr(column, "type", None), String):
+        column = sort_key(column)  # "acme" sorts with "Acme", "École" with "E" (AMB-84)
     ordered = column.desc().nulls_last() if direction == "desc" else column.asc().nulls_last()
     return [ordered, tie_breaker.asc()]
 

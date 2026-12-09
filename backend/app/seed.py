@@ -19,7 +19,7 @@ from sqlalchemy.engine import make_url
 from app.config import database_url
 from app.context import default_context
 from app.db.bootstrap import ensure_default_user, migrate
-from app.db.engine import dispose_engines, get_engine
+from app.db.engine import dispose_engines, get_engine, restrict_to_owner
 from app.db.tables import metadata
 from app.sample_data import insert_sample_data
 
@@ -63,6 +63,7 @@ def backup_sqlite(path: Path, now: datetime) -> Path:
     while target.exists():
         target = path.with_name(f"{path.name}.backup-{stamp}-{counter}")
         counter += 1
+    restrict_to_owner(target)  # private before anything is written to it (AMB-87)
     source = sqlite3.connect(path)
     destination = sqlite3.connect(target)
     try:

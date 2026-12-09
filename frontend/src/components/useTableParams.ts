@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { MAX_PAGE, MAX_SEARCH_LENGTH } from '../lib/limits'
 
 export type SortOrder = 'asc' | 'desc'
 
@@ -79,10 +80,10 @@ export function useTableParams(
 ): TableParams {
   const [search, setSearch] = useSearchParams()
   const rawPage = Number(search.get('page') ?? '1')
-  const q = search.get('q') ?? ''
+  const q = (search.get('q') ?? '').slice(0, MAX_SEARCH_LENGTH)
   const sort = search.get('sort')
   const order = search.get('order')
-  const page = Number.isInteger(rawPage) && rawPage >= 1 ? rawPage : 1
+  const page = Number.isInteger(rawPage) && rawPage >= 1 && rawPage <= MAX_PAGE ? rawPage : 1
   const filter = search.get(filterName) ?? ''
   const flag = search.get(flagName) === 'true'
 

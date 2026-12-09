@@ -20,6 +20,7 @@ from app.schemas.activities import (
     FollowUps,
 )
 from app.schemas.common import ArchiveCounts
+from app.services.validation import DATE_MESSAGE, MAX_DATE, MIN_DATE, date_problem, tidy
 
 WHAT = "activity"
 DESCRIPTION_LIMIT = 2000
@@ -154,8 +155,10 @@ def _clean(values: dict[str, Any]) -> dict[str, Any]:
             cleaned["type"] = kind
 
     if "description" in values:
-        text = (values["description"] or "").strip()
-        if not text:
+        text, problem = tidy(values["description"], multiline=True)
+        if problem:
+            problems["description"] = problem
+        elif not text:
             problems["description"] = "Add a description."
         elif len(text) > DESCRIPTION_LIMIT:
             problems["description"] = "Use 2,000 characters or fewer."
@@ -166,6 +169,8 @@ def _clean(values: dict[str, Any]) -> dict[str, Any]:
         when = values["occurred_at"]
         if when is None:
             problems["occurred_at"] = "Enter a date and time."
+        elif not MIN_DATE.year <= when.year <= MAX_DATE.year:
+            problems["occurred_at"] = DATE_MESSAGE  # checked first: converting year 1 can overflow
         else:
             # Stored as naive UTC (AMB-3).
             cleaned["occurred_at"] = (
@@ -173,7 +178,10 @@ def _clean(values: dict[str, Any]) -> dict[str, Any]:
             )
 
     if "follow_up_date" in values:
-        cleaned["follow_up_date"] = values["follow_up_date"]
+        if (problem := date_problem(values["follow_up_date"])) is not None:
+            problems["follow_up_date"] = problem
+        else:
+            cleaned["follow_up_date"] = values["follow_up_date"]
 
     if problems:
         raise Invalid(problems)

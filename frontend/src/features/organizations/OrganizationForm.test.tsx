@@ -44,6 +44,26 @@ function serve(save?: (body: unknown, method: string) => unknown) {
   })
 }
 
+describe('organization form, saved twice in a row', () => {
+  it('[KB4] Enter pressed again while the save is out saves once, not once per press', async () => {
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const calls = stubApi(async (request) => {
+      if (request.url.pathname === '/api/organizations/industries') return []
+      if (request.method === 'POST') await gate
+      return SAVED
+    })
+    const user = userEvent.setup()
+    openForm()
+    await user.type(await screen.findByLabelText(/^Name/), 'Acme Ltd')
+    await user.keyboard('{Enter}{Enter}{Enter}')
+    release()
+    await waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1)
+  })
+})
+
 describe('organization form', () => {
   it('[F-GEN1] is one dialog, titled for Add or for Edit', async () => {
     serve()

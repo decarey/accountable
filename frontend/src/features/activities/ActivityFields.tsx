@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { type KeyboardEvent, type Ref, useState } from 'react'
 import { SegmentedFilter } from '../../components/SegmentedFilter'
-import { nowLocalInput, todayIso } from '../../lib/dates'
+import { MAX_YEAR, MIN_YEAR, nowLocalInput, todayIso } from '../../lib/dates'
 import { type ActivityDraft, DESCRIPTION_LIMIT } from './draft'
 import { followUpPresets } from './followUp'
 import { ACTIVITY_TYPES, type ActivityType, typeLabel } from './type'
@@ -106,6 +106,8 @@ export function ActivityFields({
           <input
             type="date"
             aria-label="Follow-up date"
+            min={`${MIN_YEAR}-01-01`}
+            max={`${MAX_YEAR}-12-31`}
             value={draft.followUp}
             onChange={(event) => onChange({ followUp: event.target.value })}
             className={clsx(control, 'py-1 text-[0.85rem]')}
@@ -117,6 +119,8 @@ export function ActivityFields({
               <input
                 type="datetime-local"
                 aria-label="When"
+                min={`${MIN_YEAR}-01-01T00:00`}
+                max={`${MAX_YEAR}-12-31T23:59`}
                 value={draft.when || nowLocalInput()}
                 onChange={(event) => onChange({ when: event.target.value })}
                 className={clsx(control, 'py-1 text-[0.85rem]')}

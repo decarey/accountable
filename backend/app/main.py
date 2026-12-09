@@ -4,14 +4,14 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import APIRouter, FastAPI, Request
+from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app.config import allowed_hosts
+from app.config import allowed_hosts, docs_enabled
 from app.db.bootstrap import ensure_database
 from app.errors import Duplicate, Invalid, NotFound
 from app.routers import (
@@ -54,7 +54,8 @@ def _operation_id(route: APIRoute) -> str:
 app = FastAPI(
     title="Accountable",
     generate_unique_id_function=_operation_id,
-    docs_url="/api/docs",
+    docs_url="/api/docs" if docs_enabled() else None,
+    redoc_url=None,
     openapi_url="/api/openapi.json",
     lifespan=lifespan,
 )
@@ -63,6 +64,43 @@ app.include_router(api)
 # point its own domain at 127.0.0.1 and read the data (DNS rebinding). Browsers send the host they
 # were given, so the check turns those requests away.
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts())
+
+# Sent on every response (AMB-90). The API answers JSON only, so it can forbid everything else, and
+# nothing may put it in a frame or have it sniffed as a script. Nothing here is worth keeping in a
+# shared cache, so it is not stored.
+_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-store",
+}
+_API_POLICY = "default-src 'none'; frame-ancestors 'none'"
+
+
+def with_security_headers(response: Response, path: str) -> Response:
+    """Add the headers above. Also used by the handler for an unexpected error, which Starlette
+    answers outside the middleware below (AMB-93)."""
+    for name, value in _HEADERS.items():
+        response.headers.setdefault(name, value)
+    if not path.startswith("/api/docs"):  # the docs page needs its own scripts
+        response.headers.setdefault("Content-Security-Policy", _API_POLICY)
+    return response
+
+
+# Nothing a person types is over a few kilobytes (notes are 5,000 characters at most). A body
+# declared larger than this is refused before it is read (AMB-94). A body sent in pieces, with no
+# declared length, is not covered.
+MAX_BODY_BYTES = 1_000_000
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):  # pyright: ignore[reportUnusedFunction]
+    declared = request.headers.get("content-length", "")
+    if declared.isdigit() and int(declared) > MAX_BODY_BYTES:
+        return with_security_headers(
+            error_response(413, "too_large", "That request is too large."), request.url.path
+        )
+    return with_security_headers(await call_next(request), request.url.path)
 
 
 def error_response(
@@ -107,6 +145,16 @@ def register_error_handlers(target: FastAPI) -> None:
             )
             fields.setdefault(".".join(location) or "request", message)
         return error_response(422, "validation_error", "Please fix the marked fields.", fields)
+
+    @target.exception_handler(Exception)
+    async def handle_unexpected(request: Request, error: Exception) -> JSONResponse:
+        """Anything nothing else caught: the one error shape, no detail, and the same headers. The
+        error is still raised after this, so the server logs it (AMB-93)."""
+        response = error_response(
+            500, "server_error", "Something went wrong on our side. Try again in a moment."
+        )
+        with_security_headers(response, request.url.path)
+        return response
 
     @target.exception_handler(StarletteHTTPException)
     async def handle_http_error(_request: Request, error: StarletteHTTPException) -> JSONResponse:

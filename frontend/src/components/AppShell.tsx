@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
+import { ErrorBoundary } from './ErrorBoundary'
 import { useGlobalShortcuts } from '../lib/shortcuts'
 import { Sidebar } from './Sidebar'
 import { ToastProvider } from './Toast'
@@ -17,6 +18,7 @@ export type ShellOverlays = {
  * those two are, so the shell imports no feature.
  */
 export function AppShell({ overlays }: { overlays?: (state: ShellOverlays) => ReactNode }) {
+  const location = useLocation()
   const [searchOpen, setSearchOpen] = useState(false)
   const [quickAddOpen, setQuickAddOpen] = useState(false)
   useGlobalShortcuts({
@@ -28,7 +30,9 @@ export function AppShell({ overlays }: { overlays?: (state: ShellOverlays) => Re
       <div className="flex min-h-screen gap-3 p-3">
         <Sidebar onSearch={() => setSearchOpen(true)} onQuickAdd={() => setQuickAddOpen(true)} />
         <main className="min-w-0 flex-1 px-4 pt-4 pb-10">
-          <Outlet />
+          <ErrorBoundary resetKey={location.pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
       {overlays?.({

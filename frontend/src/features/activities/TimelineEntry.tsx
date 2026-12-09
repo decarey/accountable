@@ -9,7 +9,7 @@ import { describeTimestamp, timeOf } from '../../lib/dates'
 import { routes } from '../../lib/routes'
 import { ActivityFields, submitOnShortcut } from './ActivityFields'
 import { type Activity, useArchiveActivity, useUpdateActivity } from './api'
-import { bodyOf, descriptionError, draftOf, useActivityDraft } from './draft'
+import { bodyOf, dateError, descriptionError, draftOf, useActivityDraft } from './draft'
 import { FollowUpChip } from './FollowUpChip'
 import { isActivityType, typeIcon, typeLabel } from './type'
 
@@ -174,7 +174,7 @@ function EditForm({ entry, onDone }: { entry: Activity; onDone: () => void }) {
   const box = useRef<HTMLTextAreaElement>(null)
 
   function save() {
-    const problem = descriptionError(draft.description)
+    const problem = descriptionError(draft.description) ?? dateError(draft)
     if (problem) {
       setError(problem)
       box.current?.focus()

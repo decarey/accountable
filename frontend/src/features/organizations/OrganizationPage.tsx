@@ -8,6 +8,7 @@ import { ErrorState } from '../../components/ErrorState'
 import { EditIcon, ExternalLinkIcon, TrashIcon } from '../../components/icons'
 import { Panel } from '../../components/Panel'
 import { Skeleton } from '../../components/Skeleton'
+import { webLink } from '../../lib/links'
 import { routes } from '../../lib/routes'
 import { type Organization, useOrganization } from './api'
 import { ArchiveOrganizationDialog } from './ArchiveOrganizationDialog'
@@ -54,6 +55,7 @@ export function OrganizationPage({ renderPanels }: { renderPanels?: Organization
   }
 
   const organization: Organization = query.data
+  const link = webLink(organization.website)
   return (
     <>
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -69,15 +71,19 @@ export function OrganizationPage({ renderPanels }: { renderPanels?: Organization
           </h1>
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.95rem] text-midnight-soft">
             {organization.website ? (
-              <a
-                href={organization.website}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-cerulean-deep hover:underline"
-              >
-                {organization.website.replace(/^https?:\/\//, '')}
-                <ExternalLinkIcon className="h-4 w-4" />
-              </a>
+              link ? (
+                <a
+                  href={link}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-cerulean-deep hover:underline"
+                >
+                  {organization.website.replace(/^https?:\/\//, '')}
+                  <ExternalLinkIcon className="h-4 w-4" />
+                </a>
+              ) : (
+                <span>{organization.website}</span> // not a web address: shown, never linked
+              )
             ) : null}
             {organization.industry ? <span>{organization.industry}</span> : null}
           </p>

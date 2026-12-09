@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { messageOf } from '../../api/errors'
 import { Button } from '../../components/Button'
-import { type ActivityDraft, bodyOf, descriptionError, useActivityDraft } from './draft'
+import { type ActivityDraft, bodyOf, dateError, descriptionError, useActivityDraft } from './draft'
 import { ActivityFields, submitOnShortcut } from './ActivityFields'
 import { useCreateActivity } from './api'
 import type { TimelineScope } from './keys'
@@ -25,7 +25,7 @@ export function LogForm({
   const create = useCreateActivity(scope)
 
   function log() {
-    const problem = descriptionError(draft.description)
+    const problem = descriptionError(draft.description) ?? dateError(draft)
     if (problem) {
       setError(problem)
       box.current?.focus()

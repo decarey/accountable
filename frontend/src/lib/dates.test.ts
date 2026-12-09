@@ -6,6 +6,7 @@ import {
   describeTimestamp,
   formatDate,
   formatDateTime,
+  isReasonableDate,
   overdueLabel,
   parseDate,
   toIsoDate,
@@ -88,5 +89,25 @@ describe('follow-up dates', () => {
     const local = toLocalInput('2026-12-08T14:30:00Z')
     expect(local).toMatch(/^2026-12-0[89]T\d\d:30$/)
     expect(fromLocalInput(local)).toBe('2026-12-08T14:30:00.000Z')
+  })
+})
+
+describe('years', () => {
+  it('[R2] keeps a two-digit year as written instead of reading it as 19xx', () => {
+    const date = parseDate('0026-12-08')
+    expect([date.getFullYear(), date.getMonth(), date.getDate()]).toEqual([26, 11, 8])
+    expect(toIsoDate(date)).toBe('0026-12-08') // written back with four digits
+    expect(formatDate('0026-12-08')).toBe('8 Dec 26')
+    expect(parseDate('2026-02-28').getFullYear()).toBe(2026)
+    expect(toIsoDate(parseDate('2024-02-29'))).toBe('2024-02-29') // a leap day stays put
+  })
+
+  it('[F-DEAL7] [F-ACT4] accepts years from 1990 to 2100 and nothing outside', () => {
+    for (const ok of ['1990-01-01', '2026-12-08', '2100-12-31', '2026-12-08T14:30']) {
+      expect(isReasonableDate(ok), ok).toBe(true)
+    }
+    for (const bad of ['0026-12-08', '1989-12-31', '2101-01-01', '275760-09-13', '', 'soon']) {
+      expect(isReasonableDate(bad), bad).toBe(false)
+    }
   })
 })

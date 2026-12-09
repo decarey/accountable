@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { jsonResponse, renderWithProviders, stubApi } from '../../test/render'
@@ -315,6 +315,28 @@ describe('deal form', () => {
     await user.tab()
     await waitFor(() =>
       expect(screen.queryByText('Enter a value of $10,000,000,000 or less.')).toBeNull(),
+    )
+    expect(calls.some((c) => c.method === 'POST')).toBe(false)
+  })
+
+  it('[F-DEAL7] refuses a close date in a year nobody means, such as 26 for 2026', async () => {
+    const calls = serve(() => BIG)
+    const user = userEvent.setup()
+    openForm()
+    const close = await screen.findByLabelText(/^Close date/)
+    expect(close).toHaveAttribute('min', '1990-01-01')
+    expect(close).toHaveAttribute('max', '2100-12-31')
+    for (const bad of ['0026-12-08', '2101-01-01']) {
+      await user.click(close)
+      fireEvent.change(close, { target: { value: bad } })
+      await user.tab()
+      expect(await screen.findByText('Enter a date between 1990 and 2100.')).toBeInTheDocument()
+    }
+    await user.click(close)
+    fireEvent.change(close, { target: { value: '2026-12-08' } })
+    await user.tab()
+    await waitFor(() =>
+      expect(screen.queryByText('Enter a date between 1990 and 2100.')).toBeNull(),
     )
     expect(calls.some((c) => c.method === 'POST')).toBe(false)
   })

@@ -13,6 +13,14 @@ export default defineConfig({
     port: webPort,
     strictPort: true,
     proxy: { '/api': `http://127.0.0.1:${apiPort}` },
+    // The app cannot be shown in a frame on another site, and files are not sniffed as scripts.
+    // Not a full content policy: the dev server's own scripts are inline (AMB-90).
+    headers: {
+      'X-Frame-Options': 'DENY',
+      'Content-Security-Policy': "frame-ancestors 'none'",
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+    },
   },
   test: {
     environment: 'jsdom',

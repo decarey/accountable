@@ -16,6 +16,7 @@ from app.schemas.contacts import OrganizationRef
 from app.schemas.deals import ContactRef, DealCreate, DealRead, DealUpdate
 from app.services import activities, archive
 from app.services.listing import ListParams, fetch_page, search_filter, sort_clauses
+from app.services.validation import date_problem, tidy
 
 WHAT = "deal"
 NAME_LIMIT = 120
@@ -128,8 +129,10 @@ def _clean(values: dict[str, Any]) -> dict[str, Any]:
     cleaned: dict[str, Any] = {}
 
     if "name" in values:
-        name = (values.get("name") or "").strip()
-        if not name:
+        name, problem = tidy(values.get("name"))
+        if problem:
+            problems["name"] = problem
+        elif not name:
             problems["name"] = "Add a name for this deal."
         elif len(name) > NAME_LIMIT:
             problems["name"] = f"Use {NAME_LIMIT} characters or fewer."
@@ -172,7 +175,10 @@ def _clean(values: dict[str, Any]) -> dict[str, Any]:
             cleaned["probability"] = probability
 
     if "close_date" in values:
-        cleaned["close_date"] = values["close_date"]
+        if (problem := date_problem(values["close_date"])) is not None:
+            problems["close_date"] = problem
+        else:
+            cleaned["close_date"] = values["close_date"]
 
     if problems:
         raise Invalid(problems)

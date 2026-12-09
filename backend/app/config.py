@@ -14,6 +14,12 @@ def allowed_hosts() -> list[str]:
     return [host.strip() for host in configured.split(",") if host.strip()]
 
 
+def docs_enabled() -> bool:
+    """The interactive API page is off unless API_DOCS=1. It loads its scripts from a public CDN,
+    and a script from outside would run on the same address that serves all the data (AMB-90)."""
+    return os.environ.get("API_DOCS", "") in ("1", "true", "yes")
+
+
 def database_url() -> str:
     """The database to use. Tests always set their own DATABASE_URL (see AMB-32)."""
     return os.environ.get("DATABASE_URL", DEFAULT_DATABASE_URL)

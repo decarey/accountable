@@ -10,18 +10,24 @@ from sqlalchemy.exc import IntegrityError
 from app.context import RequestContext
 from app.db.scope import active, stamp_changed, stamp_new
 from app.db.tables import CONTACT_STATUSES, contacts, deals, organizations
+from app.db.text import fold, fold_text
 from app.errors import Duplicate, Invalid, NotFound
 from app.schemas.common import ArchiveCounts, Page
 from app.schemas.contacts import ContactCreate, ContactRead, ContactUpdate, OrganizationRef
 from app.services import archive
 from app.services.listing import ListParams, fetch_page, search_filter, sort_clauses
+from app.services.validation import tidy
 
 WHAT = "contact"
 NAME_LIMIT = 120
 EMAIL_LIMIT = 255
 PHONE_LIMIT = 60
 
-_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# Looks like an email. Characters that mean something in a link or a header (? & # % , ; < > double
+# quotes, slashes, brackets; not the apostrophe, which real addresses use) are left out, so an
+# address cannot carry a subject, a body or a second recipient into the mail link (AMB-89).
+_PART = r"[^@\s?&#%,;<>\"\\/()\[\]]"
+_EMAIL = re.compile(rf"^{_PART}+@{_PART}+\.{_PART}+$")
 _PHONE = re.compile(r"^[0-9 +\-()]+$")
 
 # Counted for the contact page (A4). Archived deals never count (R3).
@@ -120,8 +126,10 @@ def _clean(values: dict[str, Any]) -> dict[str, Any]:
     cleaned: dict[str, Any] = {}
 
     if "name" in values:
-        name = (values.get("name") or "").strip()
-        if not name:
+        name, problem = tidy(values.get("name"))
+        if problem:
+            problems["name"] = problem
+        elif not name:
             problems["name"] = "Add a name for this contact."
         elif len(name) > NAME_LIMIT:
             problems["name"] = f"Use {NAME_LIMIT} characters or fewer."
@@ -129,10 +137,10 @@ def _clean(values: dict[str, Any]) -> dict[str, Any]:
             cleaned["name"] = name
 
     if "email" in values:
-        email = (values["email"] or "").strip()
-        if not email:
+        email, problem = tidy(values["email"])
+        if not email and not problem:
             cleaned["email"] = None
-        elif len(email) > EMAIL_LIMIT or not _EMAIL.match(email):
+        elif problem or len(email) > EMAIL_LIMIT or not _EMAIL.match(email):
             problems["email"] = "Enter an email like name@example.com."
         else:
             cleaned["email"] = email
@@ -147,8 +155,10 @@ def _clean(values: dict[str, Any]) -> dict[str, Any]:
             cleaned["phone"] = phone
 
     if "job_title" in values:
-        title = (values["job_title"] or "").strip()
-        if len(title) > NAME_LIMIT:
+        title, problem = tidy(values["job_title"])
+        if problem:
+            problems["job_title"] = problem
+        elif len(title) > NAME_LIMIT:
             problems["job_title"] = f"Use {NAME_LIMIT} characters or fewer."
         else:
             cleaned["job_title"] = title or None
@@ -203,7 +213,7 @@ def _refuse_duplicate_email(
     if email is None:
         return
     query = select(contacts.c.id, contacts.c.name).where(
-        func.lower(contacts.c.email) == email.lower(), active(contacts)
+        fold(contacts.c.email) == fold_text(email), active(contacts)
     )
     if ignoring_id is not None:
         query = query.where(contacts.c.id != ignoring_id)
@@ -275,11 +285,17 @@ def update_contact(
     if "email" in values:
         _refuse_duplicate_email(connection, values["email"], ignoring_id=contact_id)
     if values:
-        connection.execute(
-            update(contacts)
-            .where(contacts.c.id == contact_id, active(contacts))
-            .values(**stamp_changed(ctx, values))
-        )
+        try:
+            connection.execute(
+                update(contacts)
+                .where(contacts.c.id == contact_id, active(contacts))
+                .values(**stamp_changed(ctx, values))
+            )
+        except IntegrityError:
+            # Two edits at once: the unique index caught what the check above could not (AMB-88).
+            if "email" in values:
+                _refuse_duplicate_email(connection, values["email"], ignoring_id=contact_id)
+            raise
     return get_contact(connection, contact_id)
 
 

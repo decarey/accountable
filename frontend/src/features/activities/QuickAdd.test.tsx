@@ -79,6 +79,31 @@ describe('Quick add', () => {
     expect(within(dialog).getByRole('button', { name: 'Tomorrow' })).toBeInTheDocument()
   })
 
+  it('[Q1] [KB4] a held or repeated Ctrl+Enter logs the entry once, not once per key press', async () => {
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const calls = stubApi(async (request) => {
+      if (request.url.pathname === '/api/search') {
+        return { organizations: [ORG], contacts: [CONTACT], deals: [DEAL] }
+      }
+      if (request.url.pathname === '/api/activities' && request.method === 'POST') {
+        await gate // the save is still out while the keys repeat
+        return { id: 9, ...(request.body as object) }
+      }
+      return {}
+    })
+    const user = userEvent.setup()
+    render()
+    await user.click(await screen.findByRole('option', { name: /Nina Nimbus/ }))
+    await user.type(screen.getByRole('textbox', { name: 'Description' }), 'Agreed the budget')
+    await user.keyboard('{Control>}{Enter}{Enter}{Enter}{/Control}')
+    await user.click(screen.getByRole('button', { name: /Log|Logging/ }))
+    release()
+    await waitFor(() => expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1))
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(calls.filter((c) => c.method === 'POST')).toHaveLength(1)
+  })
+
   it('[Q1] Log saves against the contact with its follow-up, and the toast offers the record', async () => {
     const calls = serve()
     const user = userEvent.setup()

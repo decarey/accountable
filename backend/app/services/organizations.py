@@ -10,11 +10,13 @@ from sqlalchemy.exc import IntegrityError
 from app.context import RequestContext
 from app.db.scope import active, stamp_changed, stamp_new
 from app.db.tables import OPEN_STAGES, contacts, deals, organizations
+from app.db.text import fold, fold_text
 from app.errors import Duplicate, Invalid, NotFound
 from app.schemas.common import ArchiveCounts, Page
 from app.schemas.organizations import OrganizationCreate, OrganizationRead, OrganizationUpdate
 from app.services import archive
 from app.services.listing import ListParams, fetch_page, search_filter, sort_clauses
+from app.services.validation import tidy
 
 WHAT = "organization"
 NAME_LIMIT = 120
@@ -69,7 +71,9 @@ def _to_read(row: Row[Any]) -> OrganizationRead:
 
 def _clean_website(value: str | None) -> str | None:
     """F-ORG2: it must look like a web address, and https:// is added if it is missing."""
-    text = (value or "").strip()
+    text, problem = tidy(value)
+    if problem:
+        raise Invalid({"website": problem})
     if not text:
         return None
     if "://" not in text:
@@ -101,8 +105,10 @@ def _clean(values: dict[str, Any]) -> dict[str, Any]:
     cleaned: dict[str, Any] = {}
 
     if "name" in values:
-        name = (values.get("name") or "").strip()
-        if not name:
+        name, problem = tidy(values.get("name"))
+        if problem:
+            problems["name"] = problem
+        elif not name:
             problems["name"] = "Add a name for this organization."
         elif len(name) > NAME_LIMIT:
             problems["name"] = f"Use {NAME_LIMIT} characters or fewer."
@@ -116,15 +122,19 @@ def _clean(values: dict[str, Any]) -> dict[str, Any]:
             problems.update(error.fields)
 
     if "industry" in values:
-        industry = (values["industry"] or "").strip()
-        if len(industry) > NAME_LIMIT:
+        industry, problem = tidy(values["industry"])
+        if problem:
+            problems["industry"] = problem
+        elif len(industry) > NAME_LIMIT:
             problems["industry"] = f"Use {NAME_LIMIT} characters or fewer."
         else:
             cleaned["industry"] = industry or None
 
     if "notes" in values:
-        notes = (values["notes"] or "").strip()
-        if len(notes) > NOTES_LIMIT:
+        notes, problem = tidy(values["notes"], multiline=True)
+        if problem:
+            problems["notes"] = problem
+        elif len(notes) > NOTES_LIMIT:
             problems["notes"] = "Use 5,000 characters or fewer."
         else:
             cleaned["notes"] = notes or None
@@ -139,7 +149,7 @@ def _refuse_duplicate_name(
 ) -> None:
     """F-ORG1: no two active organizations share a name, ignoring case. Archived ones are free."""
     query = select(organizations.c.id, organizations.c.name).where(
-        func.lower(organizations.c.name) == name.lower(), active(organizations)
+        fold(organizations.c.name) == fold_text(name), active(organizations)
     )
     if ignoring_id is not None:
         query = query.where(organizations.c.id != ignoring_id)
@@ -211,11 +221,17 @@ def update_organization(
     if "name" in values:
         _refuse_duplicate_name(connection, values["name"], ignoring_id=organization_id)
     if values:
-        connection.execute(
-            update(organizations)
-            .where(organizations.c.id == organization_id, active(organizations))
-            .values(**stamp_changed(ctx, values))
-        )
+        try:
+            connection.execute(
+                update(organizations)
+                .where(organizations.c.id == organization_id, active(organizations))
+                .values(**stamp_changed(ctx, values))
+            )
+        except IntegrityError:
+            # Two renames at once: the unique index caught what the check above could not (AMB-88).
+            if "name" in values:
+                _refuse_duplicate_name(connection, values["name"], ignoring_id=organization_id)
+            raise
     return get_organization(connection, organization_id)
 
 

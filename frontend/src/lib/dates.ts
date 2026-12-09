@@ -6,13 +6,28 @@ const DAY_MS = 86_400_000
 /** A plain date `2026-12-08` as a local date. It has no time zone, so it must not shift. */
 export function parseDate(iso: string): Date {
   const [year = 1970, month = 1, day = 1] = iso.slice(0, 10).split('-').map(Number)
-  return new Date(year, month - 1, day)
+  // `new Date(26, 0, 1)` means 1926, so the year is set on its own to keep it as written.
+  const date = new Date(0)
+  date.setFullYear(year, month - 1, day)
+  date.setHours(0, 0, 0, 0)
+  return date
+}
+
+/** The years the server accepts for a date or a time (AMB-86). */
+export const MIN_YEAR = 1990
+export const MAX_YEAR = 2100
+export const DATE_RANGE_MESSAGE = `Enter a date between ${MIN_YEAR} and ${MAX_YEAR}.`
+
+/** Whether a date or a `datetime-local` value, typed or picked, is a year people could mean. */
+export function isReasonableDate(value: string): boolean {
+  const year = /^(\d+)-/.exec(value)?.[1]
+  return year !== undefined && Number(year) >= MIN_YEAR && Number(year) <= MAX_YEAR
 }
 
 export function toIsoDate(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0')
   const day = String(date.getDate()).padStart(2, '0')
-  return `${date.getFullYear()}-${month}-${day}`
+  return `${String(date.getFullYear()).padStart(4, '0')}-${month}-${day}`
 }
 
 /** The user's local date today, as `YYYY-MM-DD` (AMB-1). */

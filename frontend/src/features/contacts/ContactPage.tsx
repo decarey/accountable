@@ -80,7 +80,10 @@ export function ContactPage({ renderPanels }: { renderPanels?: ContactPanels }) 
               </Link>
             ) : null}
             {contact.email ? (
-              <a href={`mailto:${contact.email}`} className="text-cerulean-deep hover:underline">
+              <a
+                href={`mailto:${encodeURIComponent(contact.email).replace('%40', '@')}`}
+                className="text-cerulean-deep hover:underline"
+              >
                 {contact.email}
               </a>
             ) : null}

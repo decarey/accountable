@@ -5,6 +5,7 @@ the connection from `get_connection` commits when the request ends cleanly and r
 any error.
 """
 
+import os
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.engine import Connection, make_url
 
 from app.config import database_url
+from app.db.text import register_sqlite_functions
 
 _engines: dict[str, Engine] = {}
 
@@ -24,15 +26,38 @@ def get_engine(url: str | None = None) -> Engine:
     return _engines[url]
 
 
+def restrict_to_owner(path: Path, *, directory: bool = False) -> None:
+    """Make a file (or a folder) readable by its owner only (AMB-87). The database and its backups
+    hold every customer record, so other accounts on the computer must not read them. A file is
+    created private before anything is written to it. Does nothing where there are no Unix
+    permissions."""
+    if os.name != "posix":
+        return
+    if directory:
+        path.chmod(0o700)
+    elif path.exists():
+        path.chmod(0o600)
+    else:
+        os.close(os.open(path, os.O_CREAT | os.O_WRONLY, 0o600))
+
+
 def _create_engine(url: str) -> Engine:
     parsed = make_url(url)
     if parsed.get_backend_name() == "sqlite" and parsed.database not in (None, "", ":memory:"):
-        Path(parsed.database).parent.mkdir(parents=True, exist_ok=True)
+        file = Path(parsed.database)
+        made_folder = not file.parent.exists()
+        file.parent.mkdir(parents=True, exist_ok=True)
+        if made_folder:  # only a folder this made, never one that was already there
+            restrict_to_owner(file.parent, directory=True)
+        restrict_to_owner(file)
+        for backup in file.parent.glob(f"{file.name}.backup-*"):  # copies made before this rule
+            restrict_to_owner(backup)
     engine = create_engine(url)
     if parsed.get_backend_name() == "sqlite":
 
         @event.listens_for(engine, "connect")
-        def _foreign_keys_on(dbapi_connection, _record) -> None:  # pyright: ignore[reportUnusedFunction]
+        def _on_connect(dbapi_connection, _record) -> None:  # pyright: ignore[reportUnusedFunction]
+            register_sqlite_functions(dbapi_connection)
             cursor = dbapi_connection.cursor()
             cursor.execute("PRAGMA foreign_keys=ON")
             cursor.close()

@@ -329,6 +329,17 @@ describe('contact form', () => {
   })
 })
 
+describe('contact page links', () => {
+  it('[C1] builds the mail link safely, so a stored address cannot add mail parameters', async () => {
+    serve(() => ({ ...JO, email: 'jo+tag@acme.example?cc=x', phone: null }))
+    renderWithProviders(<ContactPage renderPanels={() => null} />, '/contacts/1')
+    const link = await screen.findByRole('link', { name: 'jo+tag@acme.example?cc=x' })
+    const href = link.getAttribute('href') ?? ''
+    expect(href).toBe('mailto:jo%2Btag@acme.example%3Fcc%3Dx')
+    expect(href.slice('mailto:'.length)).not.toMatch(/[?&#]/)
+  })
+})
+
 describe('contact page', () => {
   it('[C1] shows name, status chip, job title, email and phone as links, the organization link, and the panels', async () => {
     serve(() => JO)

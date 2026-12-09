@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fromLocalInput, toLocalInput } from '../../lib/dates'
+import { DATE_RANGE_MESSAGE, fromLocalInput, isReasonableDate, toLocalInput } from '../../lib/dates'
 import type { Activity, ActivityInput } from './api'
 import { type ActivityType, isActivityType, lastType } from './type'
 
@@ -34,6 +34,12 @@ export function descriptionError(description: string): string | null {
   if (!text) return 'Add a description.'
   if (text.length > DESCRIPTION_LIMIT) return 'Use 2,000 characters or fewer.'
   return null
+}
+
+/** The year of the follow-up date or the time is one the server accepts (AMB-86). */
+export function dateError(draft: ActivityDraft): string | null {
+  const dates = [draft.followUp, draft.when].filter((value) => value !== '')
+  return dates.every(isReasonableDate) ? null : DATE_RANGE_MESSAGE
 }
 
 export function bodyOf(draft: ActivityDraft): Partial<ActivityInput> {

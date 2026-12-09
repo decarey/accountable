@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { addDays, nextMonday, todayIso } from '../../lib/dates'
@@ -63,6 +63,31 @@ describe('follow-up presets', () => {
       { label: 'Next week', date: '2026-12-14' },
     ])
     expect(nextMonday(today)).toBe('2026-12-14')
+  })
+})
+
+describe('dates on the log form', () => {
+  it('[F-ACT4] [F-ACT3] refuses a follow-up or a time in a year nobody means, and sends nothing', async () => {
+    const calls = serve([])
+    renderWithProviders(<TimelinePanel scope={contact} />)
+    const user = userEvent.setup()
+    await screen.findByText('Nothing logged yet. Log the first call.')
+    const picker = screen.getByLabelText('Follow-up date')
+    expect(picker).toHaveAttribute('min', '1990-01-01')
+    expect(picker).toHaveAttribute('max', '2100-12-31')
+    await user.type(description(), 'Rang them')
+    for (const bad of ['0026-12-08', '2101-01-01']) {
+      fireEvent.change(picker, { target: { value: bad } })
+      await user.click(screen.getByRole('button', { name: 'Log' }))
+      expect(await screen.findByText('Enter a date between 1990 and 2100.')).toBeInTheDocument()
+    }
+    expect(calls.some((c) => c.method === 'POST')).toBe(false)
+    fireEvent.change(picker, { target: { value: '2026-12-09' } })
+    await user.click(screen.getByRole('button', { name: 'Log' }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST')).toBe(true))
+    expect(calls.find((c) => c.method === 'POST')?.body).toMatchObject({
+      follow_up_date: '2026-12-09',
+    })
   })
 })
 

@@ -8,7 +8,7 @@ import { Dialog } from '../../components/Dialog'
 import { TextField } from '../../components/form/Field'
 import { SearchSelect } from '../../components/form/SearchSelect'
 import { useToast } from '../../components/Toast'
-import { todayIso } from '../../lib/dates'
+import { MAX_YEAR, MIN_YEAR, todayIso } from '../../lib/dates'
 import { centsToInput, dollarsToCents } from '../../lib/money'
 import { OrganizationFormDialog } from '../organizations'
 import { type Deal, type DealInput, useSaveDeal } from './api'
@@ -263,6 +263,8 @@ function DealForm(props: DealFormDialogProps) {
             <TextField
               label="Close date"
               type="date"
+              min={`${MIN_YEAR}-01-01`}
+              max={`${MAX_YEAR}-12-31`}
               hint={closeDatePassed ? 'This date has already passed.' : undefined}
               hintTone="warning"
               error={formState.errors.close_date?.message}

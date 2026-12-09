@@ -2,7 +2,7 @@
 
 **MVP complete. All 10 phases are done.** Accountable is a small sales CRM that runs on one computer: a dashboard with charts, a pipeline board, deals, contacts and organizations with search, sort, paging and archive, a timeline and follow-ups on every record, Quick add, global search and keyboard shortcuts. The build followed `docs/PLAN.md` section 2 in order, with `docs/spec.md` frozen as committed in `ec69874` (its diff is empty). Calls where the spec is silent are in `docs/DECISIONS.md`.
 
-Proof: `npm test` runs the static checks, 309 pytest, 230 Vitest and 116 Playwright tests in Chrome, and fails unless every one of the 119 spec IDs has a test or a manual entry (`scripts/check-trace.mjs --strict`). The manual checks are below.
+Proof: `npm test` runs the static checks, 353 pytest, 246 Vitest and 121 Playwright tests in Chrome, and fails unless every one of the 119 spec IDs has a test or a manual entry (`scripts/check-trace.mjs --strict`). The manual checks are below.
 
 ## How to run it
 
@@ -92,6 +92,7 @@ The database is `data/accountable.db` (set `DATABASE_URL` to use another). A new
   - Strict trace is now part of `npm test`. `R9` is the one manual entry besides `DEC1` to `DEC8` (`scripts/trace-manual.json`).
   - Extra readings: `AMB-73` to `AMB-77`.
 - Review fixes after phase 10 (`docs/review.md`): numbers too large for the database no longer crash the API (`AMB-79`), a contact can't be moved away from deals it is the main contact on (`AMB-78`), and the API refuses requests that arrive under any host but this computer's own (`AMB-80`). Tests added: 20 pytest (`test_limits.py`, `test_security.py`, three in `test_contacts.py`), 2 Vitest, 1 Playwright. The review's smaller points were fixed too: a website can't carry a user name or password (`AMB-82`), an entry on a contact and a deal needs them in the same organization (`AMB-81`), and a timeline cut at 500 says so (`AMB-83`); 6 pytest and 2 Vitest tests. The note about `.mcp.json` was a misreading: it is listed in `.prettierignore`, not `.gitignore`, so there was no conflict.
+- Two more review rounds (`docs/reviews/review-2.md`, `review-3.md`), each written before its fixes, with the decisions in `AMB-84` to `AMB-97`. Fixed: a long search or an extreme date no longer crashes the API, accented names are duplicates and sort and search by case like any other, simultaneous renames give a 409, the database and its backups are private to the account, the API docs page (which loaded a script from a public site) is off unless `API_DOCS=1`, every API answer (including an unexpected error) carries framing and sniffing headers, control characters and invisible-only names are refused, dates must be 1990 to 2100, an email can't carry link parameters, a screen that fails shows a message instead of a blank page, Quick add logs once per save, and a request body over 1 MB is refused. Tests added: about 44 pytest, 17 Vitest, 5 Playwright (`hardening.spec.ts`). **Not done:** the Python dependency audit (the permission check refused the tool), and the two unique indexes still fold only A to Z.
 
 ## Manual checks (phase 10, real Chrome)
 

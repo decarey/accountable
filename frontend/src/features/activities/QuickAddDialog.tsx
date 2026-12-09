@@ -9,11 +9,12 @@ import { Button } from '../../components/Button'
 import { Dialog } from '../../components/Dialog'
 import { ContactsIcon, DealsIcon, SearchIcon } from '../../components/icons'
 import { useToast } from '../../components/Toast'
+import { MAX_SEARCH_LENGTH } from '../../lib/limits'
 import { formatMoney } from '../../lib/money'
 import { routes } from '../../lib/routes'
 import { ActivityFields, submitOnShortcut } from './ActivityFields'
 import { useCreateActivity } from './api'
-import { bodyOf, descriptionError, useActivityDraft } from './draft'
+import { bodyOf, dateError, descriptionError, useActivityDraft } from './draft'
 import { rememberType } from './type'
 
 type Target = { kind: 'contact' | 'deal'; id: number; name: string }
@@ -52,6 +53,7 @@ function Picker({ onPick }: { onPick: (target: Target) => void }) {
           value={text}
           onValueChange={setText}
           aria-label="Contact or deal"
+          maxLength={MAX_SEARCH_LENGTH}
           placeholder="Search for a contact or a deal"
           className="min-w-0 flex-1 bg-transparent text-midnight outline-none placeholder:text-midnight-soft"
         />
@@ -129,7 +131,8 @@ function Entry({
   const noun = target.kind === 'deal' ? 'deal' : 'contact'
 
   function log() {
-    const problem = descriptionError(draft.description)
+    if (create.isPending) return // a held or repeated Ctrl+Enter must not log it again
+    const problem = descriptionError(draft.description) ?? dateError(draft)
     if (problem) {
       setError(problem)
       return

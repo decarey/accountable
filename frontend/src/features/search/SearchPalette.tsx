@@ -10,6 +10,7 @@ import { formatMoney } from '../../lib/money'
 import { routes } from '../../lib/routes'
 import { useDebounced } from '../../lib/useDebounced'
 import { useSelection } from '../../lib/useSelection'
+import { MAX_SEARCH_LENGTH } from '../../lib/limits'
 
 const SEARCH_DELAY_MS = 150
 
@@ -175,6 +176,7 @@ export function SearchPalette({
                 onValueChange={setText}
                 placeholder="Search organizations, contacts and deals"
                 aria-label="Search"
+                maxLength={MAX_SEARCH_LENGTH}
                 className="min-w-0 flex-1 bg-transparent text-[1.05rem] text-midnight outline-none placeholder:text-midnight-soft"
               />
               <kbd className="rounded-md bg-page px-1.5 py-0.5 font-mono text-[0.7rem] text-midnight-soft">

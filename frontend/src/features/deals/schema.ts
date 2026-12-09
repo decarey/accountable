@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DATE_RANGE_MESSAGE, isReasonableDate } from '../../lib/dates'
 import { MAX_VALUE_CENTS, dollarsToCents } from '../../lib/money'
 import { STAGES } from './stage'
 
@@ -35,9 +36,14 @@ export const dealSchema = z.object({
     },
     { message: 'Enter a probability from 0 to 100.' },
   ),
-  close_date: z.string().refine((text) => text === '' || /^\d{4}-\d{2}-\d{2}$/.test(text), {
-    message: 'Enter a date.',
-  }),
+  close_date: z
+    .string()
+    .refine((text) => text === '' || /^\d{4,6}-\d{2}-\d{2}$/.test(text), {
+      message: 'Enter a date.',
+    })
+    .refine((text) => text === '' || !/^\d{4,6}-/.test(text) || isReasonableDate(text), {
+      message: DATE_RANGE_MESSAGE,
+    }),
 })
 
 /** What the form holds while it is being filled in: the organization may still be empty. */

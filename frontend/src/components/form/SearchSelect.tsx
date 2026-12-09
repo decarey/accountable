@@ -1,5 +1,6 @@
 import clsx from 'clsx'
 import { useEffect, useId, useRef, useState } from 'react'
+import { MAX_SEARCH_LENGTH } from '../../lib/limits'
 import { CloseIcon } from '../icons'
 import { Field } from './Field'
 
@@ -102,6 +103,7 @@ export function SearchSelect({
             aria-invalid={invalid || undefined}
             aria-describedby={describedBy}
             autoComplete="off"
+            maxLength={MAX_SEARCH_LENGTH}
             disabled={disabled}
             placeholder={shownLabel === '' ? placeholder : undefined}
             value={typing ? text : shownLabel}

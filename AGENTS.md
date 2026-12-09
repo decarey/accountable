@@ -23,6 +23,8 @@ Update `docs/STATUS.md` when you finish a piece of work
 
 Run `npm run check` before you call a piece of work done, and don't call it done until it passes. It runs gitleaks over the history and the working files, then `npm test`: Prettier, ESLint (TypeScript, React Hooks and accessibility rules), ruff format and ruff check, a complexity limit of 15 per function, `tsc` and ty (and pyright), the stale-types and spec-trace checks, then pytest and Vitest with at least 80% coverage, then Playwright. `npm run check:quick` is the same without Playwright, for quick loops. `npm run format` fixes the formatting.
 
+Hooks run some of this for you. A git pre-commit hook (`lefthook.yml`, installed by `npm install`) formats the staged files, then runs lint, the type checks and gitleaks; it skips the tests. In Claude Code (`.claude/settings.json`), `scripts/hooks/stop-check.mjs` runs `npm run check:quick` when a turn ends and sends a failure back once, and `scripts/hooks/protect-env.mjs` refuses any change to `.env`, including any shell command that names it. Don't bypass them (`--no-verify`, or editing a hook to get past it).
+
 Fix what a check finds; never loosen a rule, raise a limit, lower the coverage or skip a test to get past it. If a rule doesn't suit this project, ask the person first.
 
 ## How the code is laid out

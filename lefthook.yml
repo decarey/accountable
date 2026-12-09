@@ -1,0 +1,20 @@
+# Git hooks (https://lefthook.dev). `npm install` installs them, through the `prepare` script.
+# pre-commit formats the staged files and adds the fixes to the commit, then runs lint, the type
+# checks and gitleaks on what is staged. No tests, so a commit stays quick: npm run check runs them.
+pre-commit:
+  piped: true # in order, stopping at the first failure
+  commands:
+    1-prettier:
+      glob: '*.{js,mjs,cjs,ts,tsx,json,css,html,md,yml,yaml}'
+      run: npx prettier --write --ignore-unknown --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+    2-ruff-format:
+      glob: '*.py'
+      run: uv run ruff format {staged_files}
+      stage_fixed: true
+    3-lint:
+      run: npx eslint . && uv run ruff check backend
+    4-types:
+      run: npm run typecheck --workspace frontend && npx tsc -p e2e && uv run pyright && uv run ty check backend
+    5-gitleaks:
+      run: node scripts/hooks/gitleaks-staged.mjs

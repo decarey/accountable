@@ -19,7 +19,8 @@
     "typecheck": "npm run typecheck --workspace frontend && tsc -p e2e && uv run ruff check backend && uv run ruff format --check backend && uv run pyright && uv run ty check backend",
     "types": "node scripts/gen-types.mjs",
     "trace": "node scripts/check-trace.mjs",
-    "e2e": "playwright test --config e2e/playwright.config.ts"
+    "e2e": "playwright test --config e2e/playwright.config.ts",
+    "prepare": "lefthook install"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
@@ -33,6 +34,7 @@
     "eslint-plugin-jsx-a11y-x": "^0.2.1",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
+    "lefthook": "^2.3.2",
     "openapi-typescript": "^7.13.0",
     "prettier": "^3.10.2",
     "typescript": "^5.9.3",

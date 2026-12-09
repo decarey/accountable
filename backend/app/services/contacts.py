@@ -15,7 +15,7 @@ from app.errors import Duplicate, Invalid, NotFound
 from app.schemas.common import ArchiveCounts, Page
 from app.schemas.contacts import ContactCreate, ContactRead, ContactUpdate, OrganizationRef
 from app.services import archive
-from app.services.listing import ListParams, fetch_page, search_filter, sort_clauses
+from app.services.listing import ListParams, fetch_page, fetch_rows, search_filter, sort_clauses
 from app.services.validation import Rule, apply_rules, keep, name_rule, tidy
 
 WHAT = "contact"
@@ -217,6 +217,19 @@ def _refuse_duplicate_email(
         raise Duplicate(f"A contact with this email already exists: {existing.name}.", existing.id)
 
 
+def _list_query(params: ListParams) -> Select:
+    query = _select_read()
+    clause = search_filter(params.q, _SEARCHABLE)
+    if clause is not None:
+        query = query.where(clause)
+    return query.order_by(*sort_clauses(params, _SORTABLE, ("name", "asc"), contacts.c.id))
+
+
+def find_contacts(connection: Connection, params: ListParams) -> list[ContactRead]:
+    """The table's search (T1) for global search (A15): one page of matches, not counted."""
+    return [_to_read(row) for row in fetch_rows(connection, _list_query(params), params)]
+
+
 def list_contacts(
     connection: Connection,
     params: ListParams,
@@ -225,15 +238,11 @@ def list_contacts(
 ) -> Page[ContactRead]:
     if status is not None and status not in CONTACT_STATUSES:
         raise Invalid({"status": "Status must be lead, qualified or customer."})
-    query = _select_read()
-    clause = search_filter(params.q, _SEARCHABLE)
-    if clause is not None:
-        query = query.where(clause)
+    query = _list_query(params)
     if status is not None:
         query = query.where(contacts.c.status == status)
     if organization_id is not None:  # the organization page's contact panel (O1, AMB-49)
         query = query.where(contacts.c.organization_id == organization_id)
-    query = query.order_by(*sort_clauses(params, _SORTABLE, ("name", "asc"), contacts.c.id))
     rows, total = fetch_page(connection, query, params)
     return Page(
         items=[_to_read(row) for row in rows],

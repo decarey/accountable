@@ -62,7 +62,10 @@ def _unicode_lower(value: object) -> str | None:
 def _unicode_sort_key(value: object) -> str | None:
     if value is None:
         return None
-    decomposed = unicodedata.normalize("NFKD", str(value).lower())
+    text = str(value).lower()
+    if text.isascii():
+        return text  # nothing to decompose or set aside, and most names are plain ASCII (QB1)
+    decomposed = unicodedata.normalize("NFKD", text)
     return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
 
 

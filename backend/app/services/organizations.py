@@ -15,7 +15,7 @@ from app.errors import Duplicate, Invalid, NotFound
 from app.schemas.common import ArchiveCounts, Page
 from app.schemas.organizations import OrganizationCreate, OrganizationRead, OrganizationUpdate
 from app.services import archive
-from app.services.listing import ListParams, fetch_page, search_filter, sort_clauses
+from app.services.listing import ListParams, fetch_page, fetch_rows, search_filter, sort_clauses
 from app.services.validation import tidy
 
 WHAT = "organization"
@@ -160,13 +160,21 @@ def _refuse_duplicate_name(
         )
 
 
-def list_organizations(connection: Connection, params: ListParams) -> Page[OrganizationRead]:
+def _list_query(params: ListParams) -> Select:
     query = _select_read()
     clause = search_filter(params.q, _SEARCHABLE)
     if clause is not None:
         query = query.where(clause)
-    query = query.order_by(*sort_clauses(params, _SORTABLE, ("name", "asc"), organizations.c.id))
-    rows, total = fetch_page(connection, query, params)
+    return query.order_by(*sort_clauses(params, _SORTABLE, ("name", "asc"), organizations.c.id))
+
+
+def find_organizations(connection: Connection, params: ListParams) -> list[OrganizationRead]:
+    """The table's search (T1) for global search (A15): one page of matches, not counted."""
+    return [_to_read(row) for row in fetch_rows(connection, _list_query(params), params)]
+
+
+def list_organizations(connection: Connection, params: ListParams) -> Page[OrganizationRead]:
+    rows, total = fetch_page(connection, _list_query(params), params)
     return Page(
         items=[_to_read(row) for row in rows],
         total=total,

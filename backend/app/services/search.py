@@ -1,7 +1,8 @@
 """Global search (GS1, A15): organizations, contacts and deals together, five of each at most.
 
 It asks each resource's own list for its matches, so a record is found by the same fields as in
-its table (AMB-27). With no text it returns the five most recently changed of each type.
+its table (AMB-27). With no text it returns the five most recently changed of each type. It shows
+no totals, so it doesn't count every match (QB1).
 """
 
 from sqlalchemy.engine import Connection
@@ -24,7 +25,7 @@ def search(connection: Connection, ctx: RequestContext, q: str = "") -> SearchRe
         page_size=PER_GROUP,
     )
     return SearchResults(
-        organizations=organizations.list_organizations(connection, params).items,
-        contacts=contacts.list_contacts(connection, params).items,
-        deals=deals.list_deals(connection, ctx, params).items,
+        organizations=organizations.find_organizations(connection, params),
+        contacts=contacts.find_contacts(connection, params),
+        deals=deals.find_deals(connection, ctx, params),
     )

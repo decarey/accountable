@@ -15,7 +15,7 @@ from app.schemas.common import ArchiveCounts, Page
 from app.schemas.contacts import OrganizationRef
 from app.schemas.deals import ContactRef, DealCreate, DealRead, DealUpdate
 from app.services import activities, archive
-from app.services.listing import ListParams, fetch_page, search_filter, sort_clauses
+from app.services.listing import ListParams, fetch_page, fetch_rows, search_filter, sort_clauses
 from app.services.validation import Rule, apply_rules, date_problem, keep, name_rule
 
 WHAT = "deal"
@@ -366,6 +366,19 @@ def open_deals(connection: Connection, ctx: RequestContext) -> list[DealRead]:
     return [_to_read(row) for row in rows]
 
 
+def _list_query(ctx: RequestContext, params: ListParams) -> Select:
+    query = _select_read(ctx.today)
+    clause = search_filter(params.q, _SEARCHABLE)
+    if clause is not None:
+        query = query.where(clause)
+    return query.order_by(*sort_clauses(params, _SORTABLE, ("close_date", "asc"), deals.c.id))
+
+
+def find_deals(connection: Connection, ctx: RequestContext, params: ListParams) -> list[DealRead]:
+    """The table's search (T1) for global search (A15): one page of matches, not counted."""
+    return [_to_read(row) for row in fetch_rows(connection, _list_query(ctx, params), params)]
+
+
 def list_deals(
     connection: Connection,
     ctx: RequestContext,
@@ -378,10 +391,7 @@ def list_deals(
 ) -> Page[DealRead]:
     if stage is not None and stage not in STAGES:
         raise Invalid({"stage": f"Stage must be one of: {', '.join(STAGES)}."})
-    query = _select_read(ctx.today)
-    clause = search_filter(params.q, _SEARCHABLE)
-    if clause is not None:
-        query = query.where(clause)
+    query = _list_query(ctx, params)
     if stage is not None:
         query = query.where(deals.c.stage == stage)
     if late:
@@ -390,7 +400,6 @@ def list_deals(
         query = query.where(deals.c.organization_id == organization_id)
     if contact_id is not None:
         query = query.where(deals.c.contact_id == contact_id)
-    query = query.order_by(*sort_clauses(params, _SORTABLE, ("close_date", "asc"), deals.c.id))
     rows, total = fetch_page(connection, query, params)
     return Page(
         items=[_to_read(row) for row in rows],

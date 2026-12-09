@@ -89,10 +89,14 @@ def sort_clauses(
     return [ordered, tie_breaker.asc()]
 
 
+def fetch_rows(connection: Connection, query: Select, params: ListParams) -> list[Row[Any]]:
+    """The rows for the page, without counting the rest (global search shows no totals)."""
+    return list(connection.execute(query.limit(params.page_size).offset(params.offset)).all())
+
+
 def fetch_page(
     connection: Connection, query: Select, params: ListParams
 ) -> tuple[list[Row[Any]], int]:
     """The rows for the page, and the total number of rows across every page."""
     total = connection.execute(select(func.count()).select_from(query.order_by(None).subquery()))
-    rows = connection.execute(query.limit(params.page_size).offset(params.offset))
-    return list(rows.all()), total.scalar_one()
+    return fetch_rows(connection, query, params), total.scalar_one()

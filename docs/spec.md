@@ -359,7 +359,7 @@ stateDiagram-v2
 `C1` Header: name, status chip, job title, email and phone as links, organization link, Edit and Delete. Panels: Deals this contact is the main contact on; **Timeline** (below) of the activities logged on this contact.
 
 ### 7.5 Deal page
-`DP1` Header: name, stage chip, organization and contact links, value, probability, expected revenue, close date, Late marker, Edit and Delete. A stage stepper (New to Negotiation, then Won/Lost buttons) changes the stage in one click, taking the stage's probability. Panel: **Timeline** of the activities logged on this deal, including its stage changes.
+`DP1` Header: name, stage chip, organization and contact links, value, probability, expected revenue, close date, Late marker, Edit and Delete. A stage stepper (New to Negotiation, then Won/Lost buttons) changes the stage in one click, taking the stage's probability. The current stage is marked at full strength in both modes, never faded like a disabled control: the current step and a current Lost in the strong fill with white text, a current Won in Sea Green with Midnight text. Clicking it does nothing. Panel: **Timeline** of the activities logged on this deal, including its stage changes.
 
 ### 7.6 Timeline (contact, deal and organization pages)
 

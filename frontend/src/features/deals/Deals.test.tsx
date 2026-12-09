@@ -561,6 +561,26 @@ describe('deal page', () => {
     expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({ stage: 'Won' })
   })
 
+  it.each([
+    ['Won', 'bg-sea-green'],
+    ['Lost', 'bg-strong'],
+  ])(
+    '[DP1] a current %s is marked at full strength, not faded, and a click on it does nothing',
+    async (stage, fill) => {
+      const calls = serve(() => deal(2, 'Closed one', { stage }))
+      const user = userEvent.setup()
+      renderWithProviders(<DealPage />, '/deals/2')
+      await screen.findByRole('heading', { level: 1, name: 'Closed one' })
+      const current = screen.getByRole('button', { name: stage })
+      expect(current).toHaveAttribute('aria-current', 'step')
+      // A disabled button is drawn at half strength, which is what made it hard to read.
+      expect(current).toBeEnabled()
+      expect(current.className).toContain(fill)
+      await user.click(current)
+      expect(calls.some((c) => c.method === 'PATCH')).toBe(false)
+    },
+  )
+
   it('[DP1] a failed stage change says so', async () => {
     serve((request) =>
       request.method === 'PATCH'

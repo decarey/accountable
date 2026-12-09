@@ -64,71 +64,81 @@ async function violations(page: Page) {
     .map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)
 }
 
-/** SH6, T11: every axe pass runs in both modes. Dark is set the way the toggle leaves it. */
-const modes = [
-  { mode: 'light', ids: '[QB4] [QB5]' },
-  { mode: 'dark', ids: '[QB4] [QB5] [T11]' },
-] as const
-
-for (const { mode, ids } of modes) {
-  test.describe(`${mode} mode`, () => {
-    if (mode === 'dark') {
-      test.beforeEach(async ({ page }) => {
-        await page.addInitScript(() => {
-          // about:blank, between tests, has no storage to write to.
-          if (location.protocol.startsWith('http'))
-            localStorage.setItem('accountable.theme', 'dark')
-        })
-      })
-    }
-
-    test(`${ids} axe finds no serious problems on any screen (${mode} mode)`, async ({
-      page,
-      request,
-    }) => {
-      const found: Record<string, string[]> = {}
-      for (const [name, path] of await screens(request)) {
-        await page.goto(path)
-        await settle(page)
-        const problems = await violations(page)
-        if (problems.length) found[name] = problems
-      }
-      expect(found).toEqual({})
-    })
-
-    test(`${ids} axe finds no serious problems in the dialogs, the palette or the menus (${mode} mode)`, async ({
-      page,
-    }) => {
-      const found: Record<string, string[]> = {}
-      const check = async (name: string) => {
-        await page.waitForTimeout(450) // the dialog finishes fading in; axe reads half-faded text as pale
-        const problems = await violations(page)
-        if (problems.length) found[name] = problems
-      }
-      await page.goto('/deals')
-      await settle(page)
-      await page.getByRole('button', { name: 'Add deal' }).first().click()
-      await expect(page.getByRole('dialog', { name: 'Add deal' })).toBeVisible()
-      await check('Add deal')
-      await page.keyboard.press('Escape')
-
-      await page.keyboard.press('/')
-      await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible()
-      await page.getByRole('combobox', { name: 'Search' }).fill('a')
-      await expect(page.locator('[cmdk-list]')).toHaveAttribute('aria-busy', 'false')
-      await check('Search')
-      await page.keyboard.press('Escape')
-
-      await page.keyboard.press('q')
-      await expect(page.getByRole('dialog', { name: 'Quick add' })).toBeVisible()
-      await expect(page.getByRole('option').first()).toBeVisible()
-      await check('Quick add pick')
-      await page.getByRole('option').first().click()
-      await check('Quick add entry')
-      expect(found).toEqual({})
-    })
+/** SH6: open the app in dark mode, the way the toggle leaves it. */
+async function useDarkMode(page: Page) {
+  await page.addInitScript(() => {
+    // about:blank, between tests, has no storage to write to.
+    if (location.protocol.startsWith('http')) localStorage.setItem('accountable.theme', 'dark')
   })
 }
+
+/** Axe over every screen, with a record page of each kind. */
+async function checkScreens(page: Page, request: APIRequestContext) {
+  const found: Record<string, string[]> = {}
+  for (const [name, path] of await screens(request)) {
+    await page.goto(path)
+    await settle(page)
+    const problems = await violations(page)
+    if (problems.length) found[name] = problems
+  }
+  expect(found).toEqual({})
+}
+
+/** Axe over the Add deal dialog, the search palette and both steps of Quick add. */
+async function checkDialogs(page: Page) {
+  const found: Record<string, string[]> = {}
+  const check = async (name: string) => {
+    await page.waitForTimeout(450) // the dialog finishes fading in; axe reads half-faded text as pale
+    const problems = await violations(page)
+    if (problems.length) found[name] = problems
+  }
+  await page.goto('/deals')
+  await settle(page)
+  await page.getByRole('button', { name: 'Add deal' }).first().click()
+  await expect(page.getByRole('dialog', { name: 'Add deal' })).toBeVisible()
+  await check('Add deal')
+  await page.keyboard.press('Escape')
+
+  await page.keyboard.press('/')
+  await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible()
+  await page.getByRole('combobox', { name: 'Search' }).fill('a')
+  await expect(page.locator('[cmdk-list]')).toHaveAttribute('aria-busy', 'false')
+  await check('Search')
+  await page.keyboard.press('Escape')
+
+  await page.keyboard.press('q')
+  await expect(page.getByRole('dialog', { name: 'Quick add' })).toBeVisible()
+  await expect(page.getByRole('option').first()).toBeVisible()
+  await check('Quick add pick')
+  await page.getByRole('option').first().click()
+  await check('Quick add entry')
+  expect(found).toEqual({})
+}
+
+test('[QB4] [QB5] axe finds no serious problems on any screen', async ({ page, request }) => {
+  await checkScreens(page, request)
+})
+
+test('[QB4] [QB5] axe finds no serious problems in the dialogs, the palette or the menus', async ({
+  page,
+}) => {
+  await checkDialogs(page)
+})
+
+test('[T11] [QB4] [QB5] [SH6] in dark mode, axe finds no serious problems on any screen', async ({
+  page,
+  request,
+}) => {
+  await useDarkMode(page)
+  await checkScreens(page, request)
+})
+
+test('[T11] [QB4] [QB5] [SH6] in dark mode, axe finds no serious problems in the dialogs, the palette or the menus', async ({
+  page,
+}) => {
+  await useDarkMode(page)
+  await checkDialogs(page)
+})
 
 type Stop = { label: string; ring: boolean }
 

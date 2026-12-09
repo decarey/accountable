@@ -46,19 +46,25 @@ export function StageStepper({
           )
         })}
       </ol>
+      {/* DP1: like the steps, the current one stays at full strength and a click on it does nothing. */}
       <div className="flex items-center gap-2">
         <Button
           variant="primary"
-          disabled={disabled || stage === 'Won'}
+          disabled={disabled}
           aria-current={stage === 'Won' ? 'step' : undefined}
-          onClick={() => onChange('Won')}
+          onClick={() => {
+            if (stage !== 'Won') onChange('Won')
+          }}
         >
           Won
         </Button>
         <Button
-          disabled={disabled || stage === 'Lost'}
+          variant={stage === 'Lost' ? 'strong' : 'secondary'}
+          disabled={disabled}
           aria-current={stage === 'Lost' ? 'step' : undefined}
-          onClick={() => onChange('Lost')}
+          onClick={() => {
+            if (stage !== 'Lost') onChange('Lost')
+          }}
         >
           Lost
         </Button>

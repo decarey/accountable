@@ -2,7 +2,7 @@
 
 **MVP complete. All 10 phases are done.** Accountable is a small sales CRM that runs on one computer: a dashboard with charts, a pipeline board, deals, contacts and organizations with search, sort, paging and archive, a timeline and follow-ups on every record, Quick add, global search and keyboard shortcuts. The build followed section 2 of its plan (`docs/changes/mvp/plan.md`) in order, with the spec frozen as committed in `ec69874`. Calls where that spec was silent are in `docs/changes/mvp/DECISIONS.md`; they are now folded into `docs/spec.md`, which describes the product as it stands.
 
-Proof: `npm run check` runs gitleaks, then `npm test`, which runs the static checks, 353 pytest, 309 Vitest and 126 Playwright tests in Chrome, and fails unless every one of the 124 spec IDs has a test or a manual entry (`scripts/check-trace.mjs --strict`). The manual checks are below.
+Proof: `npm run check` runs gitleaks, then `npm test`, which runs the static checks, 353 pytest, 311 Vitest and 126 Playwright tests in Chrome, and fails unless every one of the 124 spec IDs has a test or a manual entry (`scripts/check-trace.mjs --strict`). The manual checks are below.
 
 ## How to run it
 
@@ -110,7 +110,8 @@ Done, see `docs/changes/dark-mode/`. A **Dark mode** button under Search in the 
 - Tests: `theme/tokens.test.ts` checks every light value is unchanged, every text pairing passes AA in both modes, and that no `.tsx` hard-codes a colour. `lib/theme.test.ts`, `Sidebar.test.tsx` and `lib/shortcuts.test.ts` cover the logic and the button. `e2e/theme.spec.ts` covers the toggle, `D`, the reload and the sections. Both axe passes in `e2e/accessibility.spec.ts` now run in dark mode too. Removing the script from `index.html` makes the reload test fail, so the no-flash check works.
 - Light mode unchanged, checked by eye and by pixel: 12 screens (every section, each record page, not-found, Add deal, Search and Quick add) were photographed before the change and after it, on the same database, and compared. Outside the sidebar every screen is identical, apart from up to 4/255 shading in the "Pipeline by stage" faint bars. That is the same as the noise between two runs of the same code. Inside the sidebar the only change is the new button, which moves Quick add and Search up one row.
 - Dark mode seen in Chrome at 1440 by 900: every section, the record pages, the Add deal and Quick add dialogs, and the palette. The screenshots of the dashboard and pipeline in both modes are in `docs/changes/dark-mode/`.
-- Known: on a deal page, the Won or Lost button for the current stage is disabled and drawn at half strength. It was already pale in light mode, and in dark mode it is hard to read. WCAG exempts disabled controls, so it is left for a later change (see Later).
+- Review fix: on a deal page, the Won or Lost button for the current stage used to be disabled and drawn at half strength, which gave 2.5:1 contrast in light mode and 1.4:1 in dark. It is now marked at full strength (Won in Sea Green, Lost in the strong fill), and a click on it does nothing, like the current step (`DP1`). This is the one intended change to light mode besides the new button.
+- Review fix: the axe tests have literal titles again, so `scripts/check-trace.mjs` can see them. The dark-mode ones start with `[T11]`.
 
 ## Manual checks (phase 10, real Chrome)
 
@@ -168,9 +169,7 @@ Nothing.
 
 ## Later
 
-Ideas outside the spec go here until a change takes them up.
-
-- The deal page's current-stage Won or Lost button is shown disabled at half strength, which is hard to read, most of all in dark mode. Showing it as a pressed or current state instead would fix both modes. The MVP's suggested spec changes are in section 4 of `docs/changes/mvp/DECISIONS.md`.
+Ideas outside the spec go here until a change takes them up. The MVP's suggested spec changes are in section 4 of `docs/changes/mvp/DECISIONS.md`.
 
 ## Next
 

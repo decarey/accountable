@@ -112,6 +112,7 @@ Not changed, by design (`T11`): chip fills and their text, the Sea Green active-
 - The Won by month line and its legend use `ink`, not `strong`. It is a line, not a fill, and Sea Mist reads better on black than Deep Teal.
 - Text on Sea Green washes (`bg-sea-green/25` in the stepper, `/15` in the Won drop zone) uses `ink`. Midnight on a dark green wash is unreadable.
 - Two `'#fff'` literals in the charts became `var(--color-panel)`. The new token test now forbids hex literals in `.tsx`.
-- Found and left alone: the current stage's disabled Won or Lost button on a deal page is hard to read in both modes (recorded in `docs/STATUS.md`, Later).
+- From the review: the current stage's Won or Lost button on a deal page was disabled, so it was drawn at half strength (2.5:1 in light, 1.4:1 in dark). `DP1` now says the current stage is marked at full strength. The button stays enabled, a click on it does nothing, and Lost uses a new `strong` variant of `Button`. The look changes slightly in light mode too, which you approved.
+- From the review: the axe tests in `e2e/accessibility.spec.ts` were titled from a variable, which `scripts/check-trace.mjs` cannot read. They are now four tests with literal titles, and the dark ones start with `[T11]`.
 
 Done when `npm run check` passes, the four screenshots are in this folder, and the light-mode comparison shows no difference outside the new button.

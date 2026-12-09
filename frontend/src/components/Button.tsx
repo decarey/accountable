@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import type { ButtonHTMLAttributes, ComponentType, ReactNode, SVGProps } from 'react'
 import { forwardRef } from 'react'
 
-type Variant = 'primary' | 'secondary' | 'danger' | 'ghost'
+type Variant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'strong'
 
 const variants: Record<Variant, string> = {
   // Sea Green carries Midnight text (brand), Raspberry uses its deeper shade so white text passes AA (AMB-39).
@@ -10,6 +10,8 @@ const variants: Record<Variant, string> = {
   secondary: 'bg-page text-ink hover:bg-tint/60 active:bg-tint',
   danger: 'bg-raspberry-deep text-white hover:bg-raspberry-deep/90 active:bg-raspberry-deep/80',
   ghost: 'bg-transparent text-ink hover:bg-page active:bg-tint/60',
+  // A choice already made, such as the current stage (DP1): the strong fill, with nothing to press.
+  strong: 'bg-strong text-white',
 }
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {

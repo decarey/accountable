@@ -41,7 +41,7 @@ sequenceDiagram
   participant UI as Board (dnd-kit)
   participant Cache as Query cache
   participant API as POST /deals/id/move
-  participant DB as SQLite
+  participant DB as Database
   U->>UI: drag card, drop in Proposal before card 31
   UI->>Cache: optimistic update, recompute column and board totals
   UI-->>U: card settles, figures change at once

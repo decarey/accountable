@@ -2,7 +2,7 @@
 
 Part of the Accountable spec. The summary of the whole product, and the index of every area, are in [`docs/spec.md`](../spec.md).
 
-- `T1` Search box above the table, filters as you type after 250 ms, case-insensitive substring match on trimmed text, in any alphabet. What it matches: organizations by name, industry and website; contacts by name, email, phone, job title and organization name; deals by name and organization name. Numbers and dates are not searched. Search text is at most 200 characters. The query, and the table's filters, show in the URL (`?q=`, `?status=`, `?stage=`, `?late=true`) so a refresh or a link keeps them.
+- `T1` Search box above the table, filters as you type after 250 ms, case-insensitive substring match on trimmed text, in any alphabet (`R10`). What it matches: organizations by name, industry and website; contacts by name, email, phone, job title and organization name; deals by name and organization name. Numbers and dates are not searched. Search text is at most 200 characters. The query, and the table's filters, show in the URL (`?q=`, `?status=`, `?stage=`, `?late=true`) so a refresh or a link keeps them.
 - `T2` Every column sorts on the server, including counts and expected revenue. Click a heading to sort ascending, again for descending, a third time to return to the default. On the default column the first click goes to descending, since the list already starts ascending. The sorted column shows an arrow. Empty values sort last in both directions; ties break on id so paging is stable. Sorting ignores case and accents, so a name sits with its letter. Sort, order and page live in the URL.
 - `T3` Server-side paging, 25 rows per page, with first/previous/next/last, the range ("26 to 50 of 3,412") and no layout jump between pages. Cells stay on one line except the name column, which may wrap. A page outside the range in the URL reads as page 1.
 - `T4` Row: click anywhere to open the record's page. The last cell has Edit and Delete icon buttons, which don't open the record.
@@ -28,7 +28,7 @@ sequenceDiagram
   actor U as Salesperson
   participant UI as Table or record page
   participant API
-  participant DB as SQLite
+  participant DB as Database
   U->>UI: click Delete on "Acme Ltd"
   UI->>API: GET /organizations/7/archive-preview
   API->>DB: count contacts, deals, activities (not archived)

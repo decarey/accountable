@@ -8,5 +8,10 @@
   "DEC7": "Settled decision, recorded in docs/specs/decisions.md",
   "DEC8": "Settled decision, recorded in docs/specs/decisions.md",
   "R9": "Read by hand on every screen in phase 10 (copy, errors, empty states, toasts): see the manual checks in docs/STATUS.md",
-  "DEC9": "Settled design decision, recorded in docs/specs/decisions.md and docs/changes/dark-mode/intent.md"
+  "DEC9": "Settled design decision, recorded in docs/specs/decisions.md, docs/changes/dark-mode/intent.md and docs/changes/multi-user/intent.md",
+  "DEC10": "Settled decision, recorded in docs/specs/decisions.md and docs/changes/multi-user/intent.md",
+  "DEC11": "Settled decision, recorded in docs/specs/decisions.md and docs/changes/multi-user/intent.md",
+  "DEC12": "Settled decision, recorded in docs/specs/decisions.md and docs/changes/multi-user/intent.md",
+  "DEC13": "Settled decision, recorded in docs/specs/decisions.md and docs/changes/multi-user/intent.md",
+  "DEC14": "Settled decision, recorded in docs/specs/decisions.md and docs/changes/multi-user/intent.md"
 }

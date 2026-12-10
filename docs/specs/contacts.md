@@ -17,4 +17,4 @@ The table is in [tables](tables.md) (`TC2`), and the rules every form shares are
 
 ## Contact page
 
-`C1` Header: name, status chip, job title, email and phone as links, organization link, Edit and Delete. Panels: Deals this contact is the main contact on; **Timeline** (below) of the activities logged on this contact.
+`C1` Header: name, status chip, job title, email and phone as links, organization link, Edit and Delete, with who added it and who last changed it beneath (`AU8`). Panels: Deals this contact is the main contact on; **Timeline** (below) of the activities logged on this contact.

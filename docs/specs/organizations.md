@@ -15,4 +15,4 @@ The table is in [tables](tables.md) (`TC1`), and the rules every form shares are
 
 ## Organization page
 
-`O1` Header: name, website link, industry, Edit and Delete. Panels: Notes; Contacts (compact table with Add contact, pre-filled with this organization); Deals (compact table with Add deal); Activity timeline of everything on its contacts and deals, without duplicates, each entry naming the contact or deal it belongs to. The compact tables keep their own search, sort and page, not the URL's.
+`O1` Header: name, website link, industry, Edit and Delete, with who added it and who last changed it beneath (`AU8`). Panels: Notes; Contacts (compact table with Add contact, pre-filled with this organization); Deals (compact table with Add deal); Activity timeline of everything on its contacts and deals, without duplicates, each entry naming the contact or deal it belongs to. The compact tables keep their own search, sort and page, not the URL's.

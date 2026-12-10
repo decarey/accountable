@@ -30,6 +30,8 @@ Settled with the person after reading the intent against `docs/spec.md`.
 - **Search box replaces the palette.** The top bar has a real text box that shows its results in a dropdown beneath it, grouped by type as the palette's are today. The search palette (`GS1`) and the sidebar Search button go away. `/` and `Cmd/Ctrl+K` put the focus in the box.
 - **Names come from Supabase.** On a person's first sign-in the backend adds them to the users table with their Supabase id, their email, and the Display name set in Supabase's dashboard, or the part of the email before the `@` when there isn't one. That name is what "added by" shows, and the menu's initials come from it. The sample data is added by a "Sample data" user.
 - **Theme starts on System, and `D` stays.** A browser with no remembered choice follows the device's setting. `D` still switches between light and dark: it picks the opposite of what is showing and remembers that choice, as the menu would.
+- **Render runs on Dublin time.** `render.yaml` sets `TZ` to `Europe/Dublin`, so the server's "today", and with it late deals and overdue follow-ups, is the team's.
+- **Local sign-in keeps one made-up password.** On a developer's computer and in the tests, the three made-up teammates all sign in with the password `accountable`. It never applies to the shared app.
 
 ## Not in this change
 

@@ -40,20 +40,20 @@ sequenceDiagram
   participant Form as Timeline form
   participant Cache as Query cache
   participant API as POST /activities
-  participant DB as SQLite
+  participant DB as Database
   U->>Form: type a line, pick "Tomorrow"
   U->>Form: Cmd/Ctrl+Enter, or Log
   Form->>Cache: add entry to top of timeline at once, add follow-up to dashboard list
   Form-->>U: form clears, focus stays in the box
   Form->>API: type, description, deal_id, follow_up_date
-  API->>DB: insert activity (owner, timestamps)
+  API->>DB: insert activity (who added it, timestamps)
   DB-->>API: saved row
   API-->>Form: activity with id
   Form->>Cache: swap the temporary entry for the saved one
 ```
 
 - `TL1` At the top, the **inline log form**, with the record already chosen: type toggle (Note, Call, Email), one text box with focus ready, follow-up presets, and **Log** (`Cmd/Ctrl+Enter` also submits). Logging adds the entry to the top at once with no page change, and takes it off again if the save fails. With the type already set, a call with a follow-up is one typed line and two clicks (a preset, then Log), or the keyboard alone.
-- `TL2` Entries newest first: icon by type, text, when, and a follow-up chip (open, overdue in red, or done with a tick). System entries ("Moved from Proposal to Negotiation") are visually quieter and can't be edited or deleted. A timeline shows the latest 500 entries and, when cut, ends with "Showing the latest 500 entries. Older ones are kept but not shown here."
+- `TL2` Entries newest first: icon by type, text, when, who added it (`AU8`), and a follow-up chip (open, overdue in red, or done with a tick). System entries ("Moved from Proposal to Negotiation") are visually quieter and can't be edited or deleted. A timeline shows the latest 500 entries and, when cut, ends with "Showing the latest 500 entries. Older ones are kept but not shown here."
 - `TL3` Each user entry has Edit (inline) and Delete (a small confirm, since it archives). Follow-ups can be marked done from the chip; it shows done at once on every timeline holding it and goes back if the save fails.
 - `TL4` Empty: "Nothing logged yet. Log the first call." and the form is already focused.
 

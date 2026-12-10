@@ -1,10 +1,19 @@
 import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
-import { renderWithProviders, stubApi } from './test/render'
+import { SignedInProvider } from './features/auth'
+import { renderWithProviders, stubApi, whoAdded } from './test/render'
 
-function renderAt(path: string) {
-  return renderWithProviders(<App />, path)
+const SAM = { id: 2, name: 'Sam Patel', email: 'sam@example.com', initials: 'SP' }
+
+function renderAt(path: string, signOut = vi.fn()) {
+  return renderWithProviders(
+    <SignedInProvider value={{ me: SAM, signOut }}>
+      <App />
+    </SignedInProvider>,
+    path,
+  )
 }
 
 beforeEach(() => {
@@ -18,6 +27,9 @@ beforeEach(() => {
         status: 'lead',
         contact_count: 0,
         open_deal_count: 0,
+        created_at: '2026-12-01T10:00:00Z',
+        updated_at: '2026-12-01T10:00:00Z',
+        ...whoAdded(),
       }
     return { items: [], total: 0, page: 1, page_size: 25 }
   })
@@ -28,12 +40,38 @@ afterEach(() => {
 })
 
 describe('app shell', () => {
-  it('[SH1] lists the five sections in order, with Quick add and Search at the bottom', () => {
+  it('[SH1] lists the five sections in order, with Quick add at the bottom', () => {
     renderAt('/')
     const links = screen.getAllByRole('link').map((link) => link.textContent)
     expect(links).toEqual(['Dashboard', 'Pipeline', 'Deals', 'Contacts', 'Organizations'])
     expect(screen.getByRole('button', { name: /quick add/i })).toHaveTextContent('Q')
-    expect(screen.getByRole('button', { name: /search/i })).toHaveTextContent('/')
+    expect(screen.queryByRole('button', { name: /search/i })).toBeNull()
+  })
+
+  it('[SH7] [SH8] the user menu is on the right of the top bar, and its Sign out signs out', async () => {
+    const signOut = vi.fn()
+    renderAt('/', signOut)
+    const bar = screen.getByTestId('top-bar')
+    const menu = screen.getByRole('button', { name: 'Account menu, signed in as Sam Patel, SP' })
+    expect(bar.lastElementChild).toContainElement(menu)
+    const user = userEvent.setup()
+    await user.click(menu)
+    await user.click(screen.getByRole('menuitem', { name: 'Sign out' }))
+    expect(signOut).toHaveBeenCalledOnce()
+  })
+
+  it('[SH6] [SH8] the sidebar has no Dark mode button: the theme is in the user menu', () => {
+    renderAt('/')
+    expect(screen.queryByRole('button', { name: /dark mode/i })).toBeNull()
+  })
+
+  it('[SH7] [GS1] the search box sits in the top bar, above the page', () => {
+    renderAt('/deals')
+    const bar = screen.getByTestId('top-bar')
+    expect(bar).toContainElement(screen.getByRole('combobox', { name: 'Search' }))
+    expect(bar.compareDocumentPosition(screen.getByRole('heading', { level: 1 }))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    )
   })
 
   it('[SH1] marks the current section', () => {

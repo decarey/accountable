@@ -6,8 +6,19 @@ const DARK_PAGE = 'rgb(4, 35, 46)'
 const DARK_PANEL = 'rgb(0, 0, 0)'
 
 const html = (page: Page) => page.locator('html')
-const toggle = (page: Page) =>
-  page.getByRole('complementary', { name: 'Main' }).getByRole('button', { name: /dark mode/i })
+const menuButton = (page: Page) => page.getByRole('button', { name: /^Account menu/ })
+
+/** SH8: choose a theme in the user menu, which stays open, then close it. */
+async function chooseTheme(page: Page, label: 'Light' | 'Dark' | 'System') {
+  await menuButton(page).click()
+  await page.getByRole('menuitemradio', { name: label }).click()
+  await expect(page.getByRole('menuitemradio', { name: label })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+}
 
 /** Each test starts in a new browser context, so with nothing remembered. */
 test.beforeEach(async ({ page }) => {
@@ -37,22 +48,29 @@ async function firstDealId(request: APIRequestContext): Promise<number> {
   return body.items[0]!.id
 }
 
-test('[SH5] [SH6] the toggle switches to dark, and a reload stays dark with no light flash', async ({
+test('[SH6] [SH8] choosing Dark in the menu switches at once, and a reload stays dark with no light flash', async ({
   page,
 }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
 
-  // Light is the default in a browser that has never chosen.
-  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false')
+  // System is the default, and this browser's device is light.
   await expect(html(page)).not.toHaveAttribute('data-theme')
   await expect(html(page)).toHaveCSS('background-color', LIGHT_PAGE)
   expect(await themeAtFirstPaint(page)).toBe('light')
 
-  await toggle(page).click()
-  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true')
+  await menuButton(page).click()
+  await expect(page.getByRole('menuitemradio', { name: 'System' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await page.getByRole('menuitemradio', { name: 'Dark' }).click()
+  // It applies at once and leaves the menu open.
   await expect(html(page)).toHaveAttribute('data-theme', 'dark')
   await expect(html(page)).toHaveCSS('background-color', DARK_PAGE)
+  await expect(page.getByRole('menu')).toBeVisible()
+  await expect(page.getByRole('menu')).toHaveCSS('background-color', DARK_PANEL)
+  await page.keyboard.press('Escape')
   // The whole page follows, panels included, with no reload.
   await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible()
   await expect(page.getByRole('complementary', { name: 'Main' })).toHaveCSS(
@@ -63,17 +81,15 @@ test('[SH5] [SH6] the toggle switches to dark, and a reload stays dark with no l
   await page.reload()
   expect(await themeAtFirstPaint(page)).toBe('dark')
   await expect(html(page)).toHaveCSS('background-color', DARK_PAGE)
-  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'true')
 
-  // And back: light is remembered just the same.
-  await toggle(page).click()
+  // And back: Light is remembered just the same.
+  await chooseTheme(page, 'Light')
   await expect(html(page)).toHaveCSS('background-color', LIGHT_PAGE)
   await page.reload()
   expect(await themeAtFirstPaint(page)).toBe('light')
-  await expect(toggle(page)).toHaveAttribute('aria-pressed', 'false')
 })
 
-test('[KB7] [KB6] D switches the mode, except while typing or with a dialog open', async ({
+test('[KB7] [KB6] D switches the mode, except while typing or with a dialog or menu open', async ({
   page,
 }) => {
   await page.goto('/deals')
@@ -91,25 +107,52 @@ test('[KB7] [KB6] D switches the mode, except while typing or with a dialog open
   await search.press('Escape')
   await search.blur()
 
-  // With the search palette open, D does nothing to the mode.
+  // In the search box in the top bar, D is a letter too.
   await page.keyboard.press('/')
-  await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible()
+  const box = page.getByRole('combobox', { name: 'Search' })
+  await expect(box).toBeFocused()
+  await page.keyboard.press('d')
+  await expect(box).toHaveValue('d')
+  await expect(html(page)).toHaveAttribute('data-theme', 'dark')
+  await box.fill('')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await expect(box).not.toBeFocused()
+
+  // With the user menu open, D does nothing.
+  await menuButton(page).click()
+  await expect(page.getByRole('menu')).toBeVisible()
   await page.keyboard.press('d')
   await expect(html(page)).toHaveAttribute('data-theme', 'dark')
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('dialog', { name: 'Search' })).toBeHidden()
+  await expect(page.getByRole('menu')).toHaveCount(0)
 
   await page.keyboard.press('d')
   await expect(html(page)).not.toHaveAttribute('data-theme')
 })
 
-test('[SH6] dark mode holds across every section, a record page and a dialog', async ({
+test('[SH6] dark mode holds across every section, the top bar, a record page and a dialog', async ({
   page,
   request,
 }) => {
   await page.goto('/')
-  await toggle(page).click()
+  await chooseTheme(page, 'Dark')
   await expect(html(page)).toHaveAttribute('data-theme', 'dark')
+
+  // The top bar is on the page colour; the search box and its results are dark panels.
+  await expect(page.getByTestId('top-bar')).toHaveCSS('background-color', DARK_PAGE)
+  await page.keyboard.press('/')
+  await expect(page.getByRole('combobox', { name: 'Search' })).toHaveCSS(
+    'background-color',
+    DARK_PANEL,
+  )
+  await expect(page.getByRole('listbox', { name: 'Search results' })).toBeVisible()
+  await expect(page.locator('#global-search-results').locator('..')).toHaveCSS(
+    'background-color',
+    DARK_PANEL,
+  )
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
 
   const sidebar = page.getByRole('complementary', { name: 'Main' })
   for (const section of ['Pipeline', 'Deals', 'Contacts', 'Organizations', 'Dashboard']) {

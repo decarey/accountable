@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { jsonResponse, renderWithProviders, stubApi } from '../../test/render'
+import { jsonResponse, renderWithProviders, stubApi, whoAdded } from '../../test/render'
 import { todayIso } from '../../lib/dates'
 import { addDays } from '../../lib/dates'
 import type { Deal } from './api'
@@ -28,6 +28,7 @@ function deal(id: number, name: string, extra: Partial<Deal> = {}): Deal {
     position: 1000,
     created_at: '2026-12-01T10:00:00Z',
     updated_at: '2026-12-01T10:00:00Z',
+    ...whoAdded(),
     ...extra,
   }
 }
@@ -297,14 +298,14 @@ describe('deal form', () => {
     await waitFor(() => expect(screen.queryByText('Enter a value of $0 or more.')).toBeNull())
   })
 
-  it('[F-DEAL5] refuses a value over $10,000,000,000, however long, and never sends it', async () => {
+  it('[F-DEAL5] [QB6] refuses a value over $10,000,000,000, however long, and never sends it', async () => {
     const calls = serve(() => BIG)
     const user = userEvent.setup()
     openForm()
     const value = await screen.findByLabelText(/^Value/)
     for (const huge of ['10,000,000,000.01', '99999999999999999999', '9'.repeat(400)]) {
       await user.clear(value)
-      await user.type(value, huge)
+      await user.paste(huge) // pasted, as a long number would be, and quick (QB6)
       await user.tab()
       expect(
         await screen.findByText('Enter a value of $10,000,000,000 or less.'),
@@ -501,7 +502,7 @@ describe('deal form', () => {
 })
 
 describe('deal page', () => {
-  it('[DP1] shows the facts, the Late marker, the stage stepper and the timeline', async () => {
+  it('[DP1] [AU8] shows the facts, the Late marker, who added it, the stage stepper and the timeline', async () => {
     serve(() => LATE)
     renderWithProviders(<DealPage />, '/deals/2')
     expect(
@@ -515,6 +516,7 @@ describe('deal page', () => {
     expect(screen.getByText('$12,500')).toBeInTheDocument()
     expect(screen.getByText('40%')).toBeInTheDocument()
     expect(screen.getByText('$625')).toBeInTheDocument()
+    expect(screen.getByText(/Added by/)).toHaveTextContent('Added by Sample data on 1 Dec 2026')
     expect(screen.getByText('1 Nov 2026').className).toContain('text-raspberry-ink')
     const steps = within(screen.getByRole('list', { name: 'Stage' }))
     expect(steps.getAllByRole('button').map((b) => b.textContent)).toEqual([

@@ -13,5 +13,7 @@
   "DEC11": "Settled decision, recorded in docs/specs/decisions.md and docs/changes/multi-user/intent.md",
   "DEC12": "Settled decision, recorded in docs/specs/decisions.md and docs/changes/multi-user/intent.md",
   "DEC13": "Settled decision, recorded in docs/specs/decisions.md and docs/changes/multi-user/intent.md",
-  "DEC14": "Settled decision, recorded in docs/specs/decisions.md and docs/changes/multi-user/intent.md"
+  "DEC14": "Settled decision, recorded in docs/specs/decisions.md and docs/changes/multi-user/intent.md",
+  "RUN3": "Proved by hand at Deploy: the Render Blueprint from render.yaml deploys after CI passes on main, answers over HTTPS at its onrender.com address, and signing in works there (docs/changes/multi-user/plan.md, Proof)",
+  "SH5": "Retired in docs/specs/shell.md: the sidebar's Dark mode button became the theme choice in the user menu (SH8). App.test.tsx checks the button is gone"
 }

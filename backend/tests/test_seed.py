@@ -163,10 +163,9 @@ def test_a_deals_contact_belongs_to_its_organization(seeded: Connection) -> None
     assert rows and all(row.organization_id == row.contact_org for row in rows)
 
 
-@pytest.mark.spec("SD1", "DB2")
-def test_the_welcome_banner_starts_undismissed(seeded: Connection) -> None:
-    value = seeded.execute(select(settings.c.value).where(settings.c.key == "welcome_dismissed"))
-    assert value.scalar_one() == "false"
+@pytest.mark.spec("SD1", "DB2", "D1")
+def test_no_one_has_dismissed_the_welcome_banner_in_the_sample_data(seeded: Connection) -> None:
+    assert seeded.execute(select(func.count()).select_from(settings)).scalar_one() == 0
 
 
 @pytest.mark.spec("SD1", "R7")
@@ -246,3 +245,30 @@ def test_the_large_option_adds_thousands_of_each_main_record(
         .all()
     )
     assert len(emails) == len(set(emails))
+
+
+@pytest.mark.spec("SD1", "DB5")
+def test_on_postgres_the_id_sequences_move_past_the_seeded_ids() -> None:
+    """The sample data sets its own ids. On Postgres the sequences must follow, or the next new
+    record would collide with id 1 (plan risk 1). Checked as the statements issued."""
+    from types import SimpleNamespace
+    from typing import cast
+
+    from app.db.bootstrap import move_sequences_past_ids
+
+    issued: list[str] = []
+    postgres = SimpleNamespace(
+        dialect=SimpleNamespace(name="postgresql"),
+        execute=lambda statement: issued.append(str(statement)),
+    )
+    move_sequences_past_ids(cast(Connection, postgres))
+    tables = [statement.split("FROM ")[-1] for statement in issued]
+    assert sorted(tables) == sorted(
+        ["users", "organizations", "contacts", "deals", "activities", "deal_stage_history"]
+    )
+    assert all("COALESCE(MAX(id), 1), MAX(id) IS NOT NULL" in s for s in issued)
+
+    sqlite = SimpleNamespace(dialect=SimpleNamespace(name="sqlite"), execute=issued.append)
+    issued.clear()
+    move_sequences_past_ids(cast(Connection, sqlite))
+    assert issued == []

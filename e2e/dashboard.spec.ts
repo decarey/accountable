@@ -86,7 +86,7 @@ test('[D1] the welcome banner shows on first run and stays dismissed after a rel
   await page.goto('/')
   const banner = panel(page, 'Welcome')
   await expect(banner).toContainText('This is sample data so you can look around.')
-  await expect(banner).toContainText('npm run seed')
+  await expect(banner).toContainText("Archive what you don't need when you're ready to start.")
   await banner.getByRole('button', { name: 'Dismiss' }).click()
   await expect(banner).toBeHidden()
   expect(await (await request.get('/api/settings')).json()).toEqual({ welcome_dismissed: true })

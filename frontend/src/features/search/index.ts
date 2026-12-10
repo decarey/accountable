@@ -1,1 +1,1 @@
-export { SearchPalette } from './SearchPalette'
+export { SearchBox } from './SearchBox'

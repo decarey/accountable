@@ -18,18 +18,21 @@ You check how Accountable looks and behaves in the browser. You don't change any
 1. Load the `brand` skill and read it: fonts, colours, tone.
 2. Read `docs/spec.md`, then the area files in `docs/specs/` that describe the pages you'll check (its index says which file holds each page).
 3. The app should already be running at http://127.0.0.1:5173 (backend on 8000). If it doesn't load, stop and say so; don't start or stop it yourself.
+4. `npm run dev` signs people in locally (AU6), never through Supabase. The first page shows the sign-in screen: check it (below), then sign in as `sam@example.com` with the made-up password `accountable`. Never type any other email or password, and never a real person's.
 
 ## Pages
 
 Check the pages you were asked for. If none were named, check all of them:
 
+- The sign-in screen (before signing in, and after Sign out)
+- The top bar on every page: the search box on the left and the user menu on the right, opened
 - Dashboard `/`
 - Pipeline `/pipeline`
 - Deals `/deals`, and one deal page (open the first row)
 - Contacts `/contacts`, and one contact page
 - Organizations `/organizations`, and one organization page
 
-Use a 1440 by 900 window. Check light mode, and dark mode too if you were asked or if you're checking every page (the theme toggle is in the app shell).
+Use a 1440 by 900 window. Check light mode, and dark mode too if you were asked or if you're checking every page (choose the theme in the user menu, under your initials, or press `D`).
 
 ## For each page
 

@@ -6,10 +6,10 @@ import pytest
 from sqlalchemy import func, select, update
 
 from app.config import database_url
-from app.context import default_context
+from app.context import sample_data_context
 from app.db.engine import dispose_engines, get_engine
 from app.db.scope import stamp_archived, stamp_new
-from app.db.tables import organizations
+from app.db.tables import organizations, users
 from app.seed import database_file, run
 
 NOW = datetime(2026, 12, 8, 14, 30, 5)
@@ -43,14 +43,18 @@ def org_count() -> int:
 
 
 def add_archived_and_extra_orgs() -> None:
-    ctx = default_context()
+    ctx = sample_data_context()
     with get_engine().begin() as connection:
-        connection.execute(organizations.insert().values(**stamp_new(ctx, {"name": "My own org"})))
-        connection.execute(organizations.insert().values(**stamp_new(ctx, {"name": "Old org"})))
+        connection.execute(
+            organizations.insert().values(**stamp_new(ctx, organizations, {"name": "My own org"}))
+        )
+        connection.execute(
+            organizations.insert().values(**stamp_new(ctx, organizations, {"name": "Old org"}))
+        )
         connection.execute(
             update(organizations)
             .where(organizations.c.name == "Old org")
-            .values(**stamp_archived(ctx))
+            .values(**stamp_archived(ctx, organizations))
         )
 
 
@@ -152,15 +156,58 @@ def test_the_large_option_is_passed_through() -> None:
     assert "organizations: " in session.text
 
 
-@pytest.mark.spec("RS1")
-def test_it_resets_the_database_after_the_welcome_banner_was_dismissed() -> None:
+@pytest.mark.spec("RS1", "D1")
+def test_a_reset_brings_the_welcome_banner_back_for_everyone() -> None:
     from app.db.tables import settings
 
     Session().run("--yes")
+    ctx = sample_data_context()
     with get_engine().begin() as connection:
-        connection.execute(update(settings).values(value="true"))
+        for user_id in (2, 3):
+            connection.execute(
+                settings.insert().values(
+                    **stamp_new(
+                        ctx,
+                        settings,
+                        {"user_id": user_id, "key": "welcome_dismissed", "value": "true"},
+                    )
+                )
+            )
     Session().run("--yes")
     dispose_engines()
     with get_engine().connect() as connection:
-        value = connection.execute(select(settings.c.value)).scalar_one()
-    assert value == "false"  # a reset brings the banner back (AMB-34)
+        assert connection.execute(select(func.count()).select_from(settings)).scalar_one() == 0
+
+
+@pytest.mark.spec("RS1", "SD1", "AU6", "DB5")
+def test_a_reset_brings_back_the_sample_data_user_and_the_teammates() -> None:
+    Session().run("--yes")
+    dispose_engines()
+    with get_engine().connect() as connection:
+        people = connection.execute(
+            select(users.c.id, users.c.name, users.c.email, users.c.auth_id).order_by(users.c.id)
+        ).all()
+        owners = connection.execute(
+            select(organizations.c.owner_id, organizations.c.updated_by_id).distinct()
+        ).all()
+    assert people == [
+        (1, "Sample data", None, None),
+        (2, "Sam Patel", "sam@example.com", "local:sam"),
+        (3, "Jo Chen", "jo@example.com", "local:jo"),
+        (4, "Alex Rivera", "alex@example.com", "local:alex"),
+    ]
+    assert owners == [(1, 1)]  # SD1: all of it is added by Sample data
+
+
+@pytest.mark.spec("RS1")
+@pytest.mark.parametrize(
+    "url", ["postgresql://someone@db.example/postgres", "postgres://someone@db.example/postgres"]
+)
+def test_it_refuses_a_postgres_database_and_changes_nothing(
+    url: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session = Session("y")
+    monkeypatch.setenv("DATABASE_URL", url)
+    assert session.run("--yes") == 1
+    assert session.text == "npm run seed only resets the local database, so nothing changed."
+    assert session.asked == []

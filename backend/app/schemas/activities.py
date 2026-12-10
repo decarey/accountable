@@ -2,7 +2,7 @@ from datetime import date, datetime
 
 from pydantic import BaseModel
 
-from app.schemas.common import RecordId, UtcDateTime
+from app.schemas.common import RecordId, UserRef, UtcDateTime
 
 
 class ActivityCreate(BaseModel):
@@ -50,6 +50,7 @@ class ActivityRead(BaseModel):
     deal: ActivityRef | None
     created_at: UtcDateTime
     updated_at: UtcDateTime
+    created_by: UserRef  # AU8, TL2, D7
 
 
 class FollowUps(BaseModel):

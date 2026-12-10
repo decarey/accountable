@@ -42,7 +42,13 @@ export default defineConfig({
       command: `node e2e/reset-test-db.mjs && uv run uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port ${API_PORT}`,
       cwd: root,
       url: `http://127.0.0.1:${API_PORT}/api/health`,
-      env: { DATABASE_URL: testDatabase },
+      // RUN5: local sign-in with the made-up teammates (AU6), and never Supabase, whatever the shell holds.
+      env: {
+        DATABASE_URL: testDatabase,
+        AUTH_MODE: 'local',
+        SUPABASE_URL: '',
+        SUPABASE_PUBLISHABLE_KEY: '',
+      },
       reuseExistingServer: false,
       timeout: 60_000,
     },

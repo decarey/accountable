@@ -7,16 +7,16 @@ from sqlalchemy import select
 from sqlalchemy.engine import Connection
 
 from app.config import DEFAULT_DATABASE_URL, database_url
-from app.context import DEFAULT_USER_ID, RequestContext, default_context, get_context
+from app.context import SAMPLE_DATA_USER_ID, RequestContext, sample_data_context
 from app.db.scope import stamp_new
 from app.db.tables import organizations, users
-from app.deps import Ctx
+from app.deps import Ctx, get_context
 
 
 @pytest.mark.spec("R7")
-def test_the_default_context_is_the_default_user_today() -> None:
-    ctx = default_context()
-    assert ctx.user_id == DEFAULT_USER_ID
+def test_the_sample_data_is_added_by_the_sample_data_user_today() -> None:
+    ctx = sample_data_context()
+    assert ctx.user_id == SAMPLE_DATA_USER_ID
     assert ctx.today == date.today()
 
 
@@ -33,7 +33,9 @@ def test_owner_comes_from_the_context(connection: Connection, ctx: RequestContex
         )
     )
     sam = RequestContext(user_id=2, today=ctx.today, now=ctx.now)
-    connection.execute(organizations.insert().values(**stamp_new(sam, {"name": "Sam's Org"})))
+    connection.execute(
+        organizations.insert().values(**stamp_new(sam, organizations, {"name": "Sam's Org"}))
+    )
     owner = connection.execute(select(organizations.c.owner_id)).scalar_one()
     assert owner == 2
 

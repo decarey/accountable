@@ -2,7 +2,7 @@ from datetime import date
 
 from pydantic import BaseModel
 
-from app.schemas.common import RecordId, UtcDateTime
+from app.schemas.common import RecordId, UserRef, UtcDateTime
 from app.schemas.contacts import OrganizationRef
 
 
@@ -51,3 +51,5 @@ class DealRead(BaseModel):
     position: int
     created_at: UtcDateTime
     updated_at: UtcDateTime
+    created_by: UserRef  # AU8
+    updated_by: UserRef

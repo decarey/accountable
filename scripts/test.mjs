@@ -67,6 +67,7 @@ const steps = [
       `--outputFile.junit=${join(dir, 'vitest.xml')}`,
     ],
   ],
+  ['Every unit test under a second (QB6)', 'node', ['scripts/check-test-speed.mjs', dir]],
   [
     'Playwright',
     'npx',

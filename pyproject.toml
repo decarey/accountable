@@ -9,6 +9,8 @@ dependencies = [
   "sqlalchemy",
   "alembic",
   "pydantic",
+  "psycopg[binary]>=3.3.10",
+  "pyjwt[crypto]>=2.15.1",
 ]
 
 [dependency-groups]

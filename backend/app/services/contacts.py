@@ -14,7 +14,7 @@ from app.db.text import fold, fold_text
 from app.errors import Duplicate, Invalid, NotFound
 from app.schemas.common import ArchiveCounts, Page
 from app.schemas.contacts import ContactCreate, ContactRead, ContactUpdate, OrganizationRef
-from app.services import archive
+from app.services import archive, users
 from app.services.listing import ListParams, fetch_page, fetch_rows, search_filter, sort_clauses
 from app.services.validation import Rule, apply_rules, keep, name_rule, tidy
 
@@ -39,7 +39,7 @@ _deal_count = (
 )
 
 # An organization only shows while it is active (R3).
-_organization_join = contacts.outerjoin(
+_organization_join = users.join_who(contacts, contacts).outerjoin(
     organizations,
     and_(organizations.c.id == contacts.c.organization_id, active(organizations)),
 )
@@ -77,6 +77,7 @@ def _select_read() -> Select:  # pyright: ignore[reportMissingTypeArgument]
             contacts.c.created_at,
             contacts.c.updated_at,
             _deal_count,
+            *users.who_columns(),
         )
         .select_from(_organization_join)
         .where(active(contacts))
@@ -103,6 +104,8 @@ def _to_read(row: Row[Any]) -> ContactRead:
         deal_count=data["deal_count"],
         created_at=data["created_at"],
         updated_at=data["updated_at"],
+        created_by=users.added_by(data),
+        updated_by=users.changed_by(data),
     )
 
 
@@ -267,7 +270,7 @@ def create_contact(connection: Connection, ctx: RequestContext, data: ContactCre
     _check_organization(connection, values["organization_id"])
     _refuse_duplicate_email(connection, values["email"])
     try:
-        result = connection.execute(insert(contacts).values(**stamp_new(ctx, values)))
+        result = connection.execute(insert(contacts).values(**stamp_new(ctx, contacts, values)))
     except IntegrityError:
         # Two saves at once: the unique index caught what the check above could not.
         _refuse_duplicate_email(connection, values["email"])
@@ -293,7 +296,7 @@ def update_contact(
             connection.execute(
                 update(contacts)
                 .where(contacts.c.id == contact_id, active(contacts))
-                .values(**stamp_changed(ctx, values))
+                .values(**stamp_changed(ctx, contacts, values))
             )
         except IntegrityError:
             # Two edits at once: the unique index caught what the check above could not (AMB-88).

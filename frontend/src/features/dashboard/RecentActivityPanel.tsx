@@ -29,6 +29,7 @@ function Entry({ entry }: { entry: Activity }) {
           <time dateTime={entry.occurred_at} title={title}>
             {label}, {timeOf(entry.occurred_at)}
           </time>
+          {` · by ${entry.created_by.name}`}
           {owner ? (
             <>
               {' · '}
@@ -46,7 +47,7 @@ function Entry({ entry }: { entry: Activity }) {
   )
 }
 
-/** D7, AMB-22: the latest ten entries across everything, newest first. */
+/** D7, AMB-22: the latest ten entries across everything, newest first, each naming who did it. */
 export function RecentActivityPanel({ entries }: { entries: Activity[] }) {
   return (
     <ChartPanel

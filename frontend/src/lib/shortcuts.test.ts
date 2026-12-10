@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { dialogIsOpen, isTyping, shortcutFor } from './shortcuts'
+import { dialogIsOpen, focusSearch, isTyping, SEARCH_INPUT_ID, shortcutFor } from './shortcuts'
 
 const press = (
   key: string,
@@ -20,7 +20,7 @@ afterEach(() => {
 })
 
 describe('shortcutFor', () => {
-  it('[KB1] / and Cmd or Ctrl+K open search', () => {
+  it('[KB1] / and Cmd or Ctrl+K go to search', () => {
     expect(shortcutFor(press('/'), false)).toBe('search')
     expect(shortcutFor(press('k', { metaKey: true }), false)).toBe('search')
     expect(shortcutFor(press('k', { ctrlKey: true }), false)).toBe('search')
@@ -109,5 +109,32 @@ describe('dialogIsOpen', () => {
     expect(dialogIsOpen()).toBe(true)
     dialog.remove()
     expect(dialogIsOpen()).toBe(false)
+  })
+})
+
+describe('dialogIsOpen with a menu', () => {
+  it('[KB6] [SH8] sees an open menu, such as the user menu, so no shortcut fires under it', () => {
+    const menu = document.createElement('div')
+    menu.setAttribute('role', 'menu')
+    document.body.append(menu)
+    expect(dialogIsOpen()).toBe(true)
+    expect(shortcutFor(press('d'), dialogIsOpen())).toBeNull()
+    expect(shortcutFor(press('k', { metaKey: true }), dialogIsOpen())).toBeNull()
+    menu.remove()
+    expect(dialogIsOpen()).toBe(false)
+  })
+})
+
+describe('focusSearch', () => {
+  it('[KB1] puts the focus in the search box in the top bar', () => {
+    const box = document.createElement('input')
+    box.id = SEARCH_INPUT_ID
+    document.body.append(box)
+    focusSearch()
+    expect(box).toHaveFocus()
+  })
+
+  it('[KB1] does nothing where there is no search box, such as on the sign-in screen', () => {
+    expect(() => focusSearch()).not.toThrow()
   })
 })

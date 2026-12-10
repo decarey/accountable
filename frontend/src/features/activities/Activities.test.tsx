@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { addDays, nextMonday, todayIso } from '../../lib/dates'
-import { jsonResponse, renderWithProviders, stubApi } from '../../test/render'
+import { jsonResponse, renderWithProviders, SAMPLE_DATA_USER, stubApi } from '../../test/render'
 import type { Activity } from './api'
 import { followUpPresets } from './followUp'
 import { TIMELINE_LIMIT, TimelinePanel } from './TimelinePanel'
@@ -27,6 +27,7 @@ function entry(id: number, extra: Partial<Activity> = {}): Activity {
     deal: null,
     created_at: NOW,
     updated_at: NOW,
+    created_by: SAMPLE_DATA_USER,
     ...extra,
   }
 }
@@ -314,6 +315,22 @@ describe('timeline entries', () => {
     expect(done.innerHTML).toContain('bg-sea-green')
     expect(within(items[3]!).getByText('Email')).toBeInTheDocument()
     expect(within(items[3]!).queryByRole('button', { name: /Follow up/ })).toBeNull()
+  })
+
+  it('[TL2] [AU8] each entry names who added it, a stage move included', async () => {
+    serve([
+      entry(1, { description: 'Rang Ana', created_by: { id: 3, name: 'Jo Chen' } }),
+      entry(2, {
+        kind: 'stage_change',
+        type: null,
+        description: 'Moved from New to Qualified',
+        created_by: { id: 2, name: 'Sam Patel' },
+      }),
+    ])
+    renderWithProviders(<TimelinePanel scope={deal} />)
+    const items = await screen.findAllByRole('listitem')
+    expect(items[0]).toHaveTextContent('by Jo Chen')
+    expect(items[1]).toHaveTextContent('by Sam Patel')
   })
 
   it('[TL2] system entries are quiet and have no Edit or Delete', async () => {

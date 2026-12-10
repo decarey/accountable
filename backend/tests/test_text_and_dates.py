@@ -389,3 +389,45 @@ def test_old_backup_copies_beside_the_database_are_tightened_too(tmp_path: Path)
     get_engine(f"sqlite:///{db}")
     assert stat.S_IMODE(old.stat().st_mode) == 0o600
     assert stat.S_IMODE(other.stat().st_mode) == 0o644  # nothing else is touched
+
+
+# R10 on Postgres. The tests have no Postgres, so they check the SQL each function compiles to, and
+# that the rule that SQL applies gives the Python answers for names in several alphabets. The same
+# names are run through the real database by hand at Test (see the plan's Proof).
+PARITY_NAMES = ["École", "ÉCOLE", "école", "Ωmega", "straße", "İstanbul", "Ærø", "Zoë", "Nguyễn"]
+
+
+def _postgres_sql(expression) -> str:
+    from sqlalchemy import literal_column, select
+    from sqlalchemy.dialects import postgresql
+
+    return str(select(expression(literal_column("name"))).compile(dialect=postgresql.dialect()))
+
+
+@pytest.mark.spec("R10", "T1")
+def test_fold_on_postgres_lowers_through_the_icu_collation() -> None:
+    from app.db.text import fold
+
+    assert _postgres_sql(fold) == 'SELECT lower((name) COLLATE "und-x-icu") AS fold_1'
+
+
+@pytest.mark.spec("R10", "T2")
+def test_sort_key_on_postgres_drops_combining_marks_and_compares_code_points() -> None:
+    from app.db.text import _COMBINING_MARKS, sort_key
+
+    sql = _postgres_sql(sort_key)
+    assert 'normalize(lower((name) COLLATE "und-x-icu"), NFKD)' in sql
+    assert "regexp_replace(normalize" in sql and f"'{_COMBINING_MARKS}', '', 'g')" in sql
+    assert sql.rstrip().endswith('COLLATE "C") AS sort_key_1')
+
+
+@pytest.mark.spec("R10", "T2")
+@pytest.mark.parametrize("name", PARITY_NAMES)
+def test_the_postgres_sort_rule_gives_the_python_answer(name: str) -> None:
+    import re
+    import unicodedata
+
+    from app.db.text import _COMBINING_MARKS, _unicode_sort_key
+
+    postgres_rule = re.sub(_COMBINING_MARKS, "", unicodedata.normalize("NFKD", name.lower()))
+    assert postgres_rule == _unicode_sort_key(name)

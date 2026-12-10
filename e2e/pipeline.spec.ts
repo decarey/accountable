@@ -210,6 +210,7 @@ test('[P3] [A18] dragging within a column reorders it, and the order persists', 
     .poll(async () => namesIn(await boardOf(request), 'Negotiation').slice(-3))
     .toEqual([c, a, b])
   await page.reload()
+  await expect(card(page, c)).toBeVisible()
   const names = await column(page, 'Negotiation').getByRole('button').allInnerTexts()
   const mine = names.map((text) => [a, b, c].find((n) => text.includes(n))).filter(Boolean)
   expect(mine).toEqual([c, a, b])

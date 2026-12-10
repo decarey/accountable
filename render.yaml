@@ -1,0 +1,32 @@
+# The shared Accountable on Render (RUN3): one free web service that serves the built frontend and
+# the API. It deploys from the repository's default branch, main, once CI has passed there. The
+# three settings (RUN2) are entered in Render's dashboard when the Blueprint is created; their
+# values are never written here.
+services:
+  - type: web
+    name: accountable
+    runtime: python
+    plan: free
+    # Render's region nearest the Supabase project. Change it if the project is elsewhere.
+    region: frankfurt
+    autoDeployTrigger: checksPass
+    buildCommand: >-
+      npm ci &&
+      npm run build --workspace frontend &&
+      pip install uv &&
+      uv sync --frozen --no-dev
+    # The server runs the migrations as it starts (see lifespan in backend/app/main.py).
+    startCommand: uv run --no-dev uvicorn app.main:app --app-dir backend --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.11
+      # The server's "today" is the team's today, for late deals and overdue follow-ups (R2).
+      - key: TZ
+        value: Europe/Dublin
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false

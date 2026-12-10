@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { TimelinePanel } from '../activities'
 import { ApiError } from '../../api/errors'
+import { AddedBy } from '../../components/AddedBy'
 import { Button } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
 import { ErrorState } from '../../components/ErrorState'
@@ -87,6 +88,14 @@ export function OrganizationPage({ renderPanels }: { renderPanels?: Organization
             ) : null}
             {organization.industry ? <span>{organization.industry}</span> : null}
           </p>
+          <div className="mt-2">
+            <AddedBy
+              createdBy={organization.created_by}
+              createdAt={organization.created_at}
+              updatedBy={organization.updated_by}
+              updatedAt={organization.updated_at}
+            />
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <Button icon={EditIcon} onClick={() => setEditing(true)}>

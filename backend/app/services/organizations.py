@@ -14,7 +14,7 @@ from app.db.text import fold, fold_text
 from app.errors import Duplicate, Invalid, NotFound
 from app.schemas.common import ArchiveCounts, Page
 from app.schemas.organizations import OrganizationCreate, OrganizationRead, OrganizationUpdate
-from app.services import archive
+from app.services import archive, users
 from app.services.listing import ListParams, fetch_page, fetch_rows, search_filter, sort_clauses
 from app.services.validation import tidy
 
@@ -52,21 +52,29 @@ _SORTABLE = {
 
 
 def _select_read() -> Select:  # pyright: ignore[reportMissingTypeArgument]
-    return select(
-        organizations.c.id,
-        organizations.c.name,
-        organizations.c.website,
-        organizations.c.industry,
-        organizations.c.notes,
-        organizations.c.created_at,
-        organizations.c.updated_at,
-        _contact_count,
-        _open_deal_count,
-    ).where(active(organizations))
+    return (
+        select(
+            organizations.c.id,
+            organizations.c.name,
+            organizations.c.website,
+            organizations.c.industry,
+            organizations.c.notes,
+            organizations.c.created_at,
+            organizations.c.updated_at,
+            _contact_count,
+            _open_deal_count,
+            *users.who_columns(),
+        )
+        .select_from(users.join_who(organizations, organizations))
+        .where(active(organizations))
+    )
 
 
 def _to_read(row: Row[Any]) -> OrganizationRead:
-    return OrganizationRead.model_validate(row._mapping, from_attributes=False)
+    data = row._mapping
+    return OrganizationRead.model_validate(
+        {**data, "created_by": users.added_by(data), "updated_by": users.changed_by(data)}
+    )
 
 
 def _clean_website(value: str | None) -> str | None:
@@ -207,7 +215,9 @@ def create_organization(
     values = _clean(data.model_dump())
     _refuse_duplicate_name(connection, values["name"])
     try:
-        result = connection.execute(insert(organizations).values(**stamp_new(ctx, values)))
+        result = connection.execute(
+            insert(organizations).values(**stamp_new(ctx, organizations, values))
+        )
     except IntegrityError:
         # Two saves at once: the unique index caught what the check above could not.
         _refuse_duplicate_name(connection, values["name"])
@@ -233,7 +243,7 @@ def update_organization(
             connection.execute(
                 update(organizations)
                 .where(organizations.c.id == organization_id, active(organizations))
-                .values(**stamp_changed(ctx, values))
+                .values(**stamp_changed(ctx, organizations, values))
             )
         except IntegrityError:
             # Two renames at once: the unique index caught what the check above could not (AMB-88).

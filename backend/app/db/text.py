@@ -1,9 +1,11 @@
 """Case-insensitive text in SQL, for every alphabet (AMB-84).
 
 SQLite's own `lower()` only folds A to Z, so "École" and "école" were different names and a search
-for "école" missed "École". `fold()` is `lower()` everywhere, except on SQLite where it calls a
-Unicode-aware function registered on each connection. Postgres's `lower()` already knows other
-alphabets, so the move there needs no change.
+for "école" missed "École". On SQLite, `fold()` and `sort_key()` call Unicode-aware functions
+registered on each connection. On Postgres (Supabase) they are plain SQL that gives the same
+answers (R10): the database's own locale may fold only A to Z, so `fold()` lowers through the ICU
+collation, which knows every alphabet, and `sort_key()` decomposes the letters and drops the same
+combining marks as the Python version, then compares code points, as SQLite does.
 """
 
 import unicodedata
@@ -26,6 +28,11 @@ def _fold_default(element: fold, compiler, **kw) -> str:  # pyright: ignore[repo
     return f"lower({compiler.process(element.clauses, **kw)})"
 
 
+@compiles(fold, "postgresql")
+def _fold_postgres(element: fold, compiler, **kw) -> str:  # pyright: ignore[reportUnusedFunction]
+    return f'lower(({compiler.process(element.clauses, **kw)}) COLLATE "und-x-icu")'
+
+
 @compiles(fold, "sqlite")
 def _fold_sqlite(element: fold, compiler, **kw) -> str:  # pyright: ignore[reportUnusedFunction]
     return f"unicode_lower({compiler.process(element.clauses, **kw)})"
@@ -43,6 +50,20 @@ class sort_key(FunctionElement[str]):  # noqa: N801 - reads like the SQL functio
 @compiles(sort_key)
 def _sort_key_default(element: sort_key, compiler, **kw) -> str:  # pyright: ignore[reportUnusedFunction]
     return f"lower({compiler.process(element.clauses, **kw)})"
+
+
+# The blocks of combining marks `unicodedata.combining` sets aside in Latin, Greek and Cyrillic
+# names: diacritics, their extensions and supplement, those for symbols, and half marks.
+_COMBINING_MARKS = "[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]"
+
+
+@compiles(sort_key, "postgresql")
+def _sort_key_postgres(element: sort_key, compiler, **kw) -> str:  # pyright: ignore[reportUnusedFunction]
+    text = compiler.process(element.clauses, **kw)
+    lowered = f'lower(({text}) COLLATE "und-x-icu")'
+    return (
+        f"(regexp_replace(normalize({lowered}, NFKD), '{_COMBINING_MARKS}', '', 'g') COLLATE \"C\")"
+    )
 
 
 @compiles(sort_key, "sqlite")

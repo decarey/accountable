@@ -1,4 +1,4 @@
-"""Pieces every resource's schemas share: paging, archive counts, and timestamps."""
+"""Pieces every resource's schemas share: paging, archive counts, timestamps, and people."""
 
 from datetime import datetime
 from typing import Annotated
@@ -34,3 +34,10 @@ class ArchiveCounts(BaseModel):
     contacts: int = 0
     deals: int = 0
     activities: int = 0
+
+
+class UserRef(BaseModel):
+    """A person, as a record names who added or last changed it (AU8)."""
+
+    id: int
+    name: str

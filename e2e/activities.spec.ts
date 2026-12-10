@@ -353,6 +353,7 @@ test('[TL1] [A9] logging on a deal ties the entry to the deal', async ({ page, r
   const deal = await makeDeal(request, unique('Deal to log'), org.id)
   await page.goto(`/deals/${deal.id}`)
   const panel = page.getByRole('region', { name: 'Timeline' })
+  await expect(panel.getByRole('textbox', { name: 'Description' })).toBeFocused()
   await page.keyboard.type('Sent the proposal')
   await page.keyboard.press('ControlOrMeta+Enter')
   await expect(panel.locator('li[data-entry]').first()).toContainText('Sent the proposal')

@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '../../api/client'
 import { invalidateAfter } from '../../api/invalidation'
+import { meKey } from '../../api/queryRoots'
 import type { components } from '../../api/schema'
 import { type TimelineScope, activityKeys } from './keys'
 
@@ -28,6 +29,12 @@ export function useFollowUps(limit?: number) {
 }
 
 let temporaryId = 0
+
+/** The signed-in person, named on an entry before the server has saved it (TL2). */
+function whoIsAdding(client: QueryClient): Activity['created_by'] {
+  const me = client.getQueryData<Activity['created_by']>(meKey)
+  return me ? { id: me.id, name: me.name } : { id: 0, name: '' }
+}
 
 /**
  * TL1: the entry is on the timeline the moment Log is pressed, as a temporary row that the saved
@@ -60,6 +67,7 @@ export function useCreateActivity(scope?: TimelineScope) {
         deal: null,
         created_at: now,
         updated_at: now,
+        created_by: whoIsAdding(client),
       }
       client.setQueryData<Activity[]>(key, [temporary, ...(previous ?? [])])
       return { previous }

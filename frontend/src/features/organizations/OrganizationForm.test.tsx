@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { jsonResponse, renderWithProviders, stubApi } from '../../test/render'
+import { jsonResponse, renderWithProviders, SAM, stubApi, whoAdded } from '../../test/render'
 import type { Organization } from './api'
 import { OrganizationFormDialog } from './OrganizationFormDialog'
 import { OrganizationPage } from './OrganizationPage'
@@ -17,6 +17,7 @@ const SAVED: Organization = {
   open_deal_count: 0,
   created_at: '2026-12-08T10:00:00Z',
   updated_at: '2026-12-08T10:00:00Z',
+  ...whoAdded(),
 }
 
 afterEach(() => {
@@ -254,6 +255,22 @@ describe('organization page', () => {
     expect(screen.getByRole('link', { name: 'Back to organizations' })).toHaveAttribute(
       'href',
       '/organizations',
+    )
+  })
+
+  it('[O1] [AU8] shows under the header who added it and who last changed it', async () => {
+    renderPage(({ url }) =>
+      url.pathname.endsWith('/activities')
+        ? []
+        : {
+            ...SAVED,
+            ...whoAdded(SAM, { id: 3, name: 'Jo Chen' }),
+            created_at: '2026-12-08T10:00:00Z',
+            updated_at: '2026-12-09T10:00:00Z',
+          },
+    )
+    expect(await screen.findByText(/Added by/)).toHaveTextContent(
+      'Added by Sam Patel on 8 Dec 2026 · Last changed by Jo Chen on 9 Dec 2026',
     )
   })
 })

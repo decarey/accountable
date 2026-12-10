@@ -1,8 +1,10 @@
 """The reset command: `npm run seed` (RS1).
 
-Shows what it is about to delete, waits for a yes, saves a timestamped backup beside the database,
-then recreates the tables and the sample data. `--yes` skips the question (tests and scripts).
-`--large` adds about 5,000 organizations, contacts and deals (SD2).
+Resets the local SQLite database only: pointed at Postgres it refuses and changes nothing, so it can
+never clear the shared data. Shows what it is about to delete, waits for a yes, saves a timestamped
+backup beside the database, then recreates the tables, the Sample data user, the made-up teammates
+and the sample data. `--yes` skips the question (tests and scripts). `--large` adds about 5,000
+organizations, contacts and deals (SD2).
 """
 
 import argparse
@@ -17,11 +19,12 @@ from sqlalchemy import Engine, MetaData, inspect, text
 from sqlalchemy.engine import make_url
 
 from app.config import database_url
-from app.context import default_context
+from app.context import sample_data_context
 from app.db.bootstrap import ensure_default_user, migrate
 from app.db.engine import dispose_engines, get_engine, restrict_to_owner
 from app.db.tables import metadata
 from app.sample_data import insert_sample_data
+from app.services.users import ensure_local_teammates
 
 COUNT_ORDER = [
     "organizations",
@@ -98,14 +101,16 @@ def run(
     args = parser.parse_args(argv)
 
     url = database_url()
-    shown = make_url(url).render_as_string(hide_password=True)
     path = database_file(url)
+    if path is None:
+        out("npm run seed only resets the local database, so nothing changed.")
+        return 1
     engine = get_engine(url)
     counts = count_rows(engine)
-    has_data = bool(counts) and (path is None or path.exists())
+    has_data = bool(counts) and path.exists()
 
     if has_data:
-        out(f"This will delete everything in the database at {path or shown}:")
+        out(f"This will delete everything in the database at {path}:")
         for name, count in counts.items():
             out(f"  {name}: {count}")
         if not args.yes:
@@ -116,11 +121,8 @@ def run(
             if answer.strip().lower() not in ("y", "yes"):
                 out("Nothing changed.")
                 return 0
-        if path is not None:
-            saved = backup_sqlite(path, now or datetime.now())
-            out(f"Saved a backup copy to {saved}")
-        else:
-            out("This is not a SQLite file, so no backup copy was made.")
+        saved = backup_sqlite(path, now or datetime.now())
+        out(f"Saved a backup copy to {saved}")
     else:
         out("There is no existing data to back up.")
 
@@ -128,9 +130,10 @@ def run(
     dispose_engines()
     engine = get_engine(url)
     migrate(engine)
-    ctx = default_context()
+    ctx = sample_data_context()
     with engine.begin() as connection:
         ensure_default_user(connection, ctx)
+        ensure_local_teammates(connection)
         added = insert_sample_data(connection, ctx, large=args.large)
 
     out("Restored the sample data:")

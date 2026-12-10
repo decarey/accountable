@@ -8,9 +8,7 @@ import {
   DealsIcon,
   OrganizationsIcon,
   PipelineIcon,
-  MoonIcon,
   PlusIcon,
-  SearchIcon,
 } from './icons'
 import { Wordmark } from './Wordmark'
 
@@ -29,14 +27,9 @@ const navItems: NavItem[] = [
   { label: 'Organizations', to: routes.organizations(), icon: OrganizationsIcon },
 ]
 
-function Keycap({ children, tone }: { children: string; tone: 'light' | 'dark' }) {
+function Keycap({ children }: { children: string }) {
   return (
-    <kbd
-      className={clsx(
-        'ml-auto rounded-md px-1.5 py-0.5 font-mono text-[0.7rem] leading-none font-medium',
-        tone === 'dark' ? 'bg-white/15 text-white' : 'bg-page text-ink-soft',
-      )}
-    >
+    <kbd className="ml-auto rounded-md bg-white/15 px-1.5 py-0.5 font-mono text-[0.7rem] leading-none font-medium text-white">
       {children}
     </kbd>
   )
@@ -44,15 +37,9 @@ function Keycap({ children, tone }: { children: string; tone: 'light' | 'dark' }
 
 export type SidebarProps = {
   onQuickAdd?: () => void
-  onSearch?: () => void
-  darkMode?: boolean
-  onToggleTheme?: () => void
 }
 
-const quietButton =
-  'flex items-center gap-3 rounded-control bg-page px-3 py-2.5 text-[0.95rem] font-medium text-ink transition-colors duration-150 hover:bg-tint/60'
-
-export function Sidebar({ onQuickAdd, onSearch, darkMode = false, onToggleTheme }: SidebarProps) {
+export function Sidebar({ onQuickAdd }: SidebarProps) {
   return (
     <aside
       aria-label="Main"
@@ -91,23 +78,7 @@ export function Sidebar({ onQuickAdd, onSearch, darkMode = false, onToggleTheme 
         >
           <PlusIcon className="shrink-0" />
           Quick add
-          <Keycap tone="dark">Q</Keycap>
-        </button>
-        <button type="button" onClick={onSearch} className={quietButton}>
-          <SearchIcon className="shrink-0" />
-          Search
-          <Keycap tone="light">/</Keycap>
-        </button>
-        {/* SH5: a toggle button, so a screen reader hears whether dark mode is on. */}
-        <button
-          type="button"
-          aria-pressed={darkMode}
-          onClick={onToggleTheme}
-          className={quietButton}
-        >
-          <MoonIcon className="shrink-0" />
-          Dark mode
-          <Keycap tone="light">D</Keycap>
+          <Keycap>Q</Keycap>
         </button>
       </div>
     </aside>

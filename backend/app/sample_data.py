@@ -24,7 +24,6 @@ from app.db.tables import (
     deal_stage_history,
     deals,
     organizations,
-    settings,
 )
 
 SEED = 20261208
@@ -185,7 +184,6 @@ class _SampleData:
         ] = {}  # per deal: created date, stage, org, contact
         self.next_position: dict[str, int] = {stage: 0 for stage in STAGE_ORDER}
         self.activity_rows: list[dict[str, Any]] = []
-        self.setting_rows: list[dict[str, Any]] = []
 
     def base(self, created: datetime, updated: datetime | None = None) -> dict[str, Any]:
         return {
@@ -533,27 +531,26 @@ class _SampleData:
                 contact_id=contact_id,
             )
 
-    # --- Settings, and writing it all ------------------------------------------------------
-
-    def settings(self) -> None:
-        self.setting_rows = [{"key": "welcome_dismissed", "value": "false", **self.base(self.now)}]
+    # --- Writing it all ----------------------------------------------------------------------
 
     def write(self, connection: Connection) -> dict[str, int]:
         # Stage-change timeline entries come after the user activities, in time order.
         self.stage_activities.sort(key=lambda row: row["occurred_at"])
-        connection.execute(organizations.insert(), self.org_rows)
-        connection.execute(contacts.insert(), self.contact_rows)
-        connection.execute(deals.insert(), self.deal_rows)
+        changed_by = {"updated_by_id": self.owner}  # R7: the records also say who last changed them
+        connection.execute(organizations.insert(), [{**r, **changed_by} for r in self.org_rows])
+        connection.execute(contacts.insert(), [{**r, **changed_by} for r in self.contact_rows])
+        connection.execute(deals.insert(), [{**r, **changed_by} for r in self.deal_rows])
         connection.execute(deal_stage_history.insert(), self.history_rows)
-        connection.execute(activities.insert(), [*self.activity_rows, *self.stage_activities])
-        connection.execute(settings.insert(), self.setting_rows)
+        connection.execute(
+            activities.insert(),
+            [{**r, **changed_by} for r in [*self.activity_rows, *self.stage_activities]],
+        )
         return {
             "organizations": len(self.org_rows),
             "contacts": len(self.contact_rows),
             "deals": len(self.deal_rows),
             "deal_stage_history": len(self.history_rows),
             "activities": len(self.activity_rows) + len(self.stage_activities),
-            "settings": len(self.setting_rows),
         }
 
 
@@ -579,7 +576,6 @@ def insert_sample_data(
     sample.follow_ups()
     sample.done_follow_ups()
     sample.other_activities()
-    sample.settings()
     added = sample.write(connection)
     if large:
         for table, count in insert_large_data(connection, ctx, sample.rng).items():
@@ -626,6 +622,9 @@ def insert_large_data(
             "archived_at": None,
         }
 
+    def record(created: datetime) -> dict[str, Any]:
+        return {**base(created), "updated_by_id": ctx.user_id}
+
     org_rows = []
     for n in range(LARGE_COUNT):
         created = _at(today - timedelta(days=rng.randint(1, 700)))
@@ -638,7 +637,7 @@ def insert_large_data(
                 "website": f"https://www.bulk{n + 1}.example",
                 "industry": rng.choice(LARGE_INDUSTRIES),
                 "notes": None,
-                **base(created),
+                **record(created),
             }
         )
     connection.execute(organizations.insert(), org_rows)
@@ -656,7 +655,7 @@ def insert_large_data(
                 "job_title": rng.choice(JOB_TITLES),
                 "status": rng.choice(["lead", "qualified", "customer"]),
                 "organization_id": org_start + rng.randrange(LARGE_COUNT),
-                **base(created),
+                **record(created),
             }
         )
     connection.execute(contacts.insert(), contact_rows)
@@ -681,7 +680,7 @@ def insert_large_data(
                 "position": positions.get(stage, 0),
                 "organization_id": org_start + rng.randrange(LARGE_COUNT),
                 "contact_id": None,
-                **base(created),
+                **record(created),
             }
         )
         history_rows.append(

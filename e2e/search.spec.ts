@@ -11,33 +11,43 @@ test.afterEach(async ({ page, request }) => {
   await cleanUp(request)
 })
 
-const palette = (page: Page) => page.getByRole('dialog', { name: 'Search' })
+const searchBox = (page: Page) => page.getByRole('combobox', { name: 'Search' })
+const results = (page: Page) => page.getByRole('listbox', { name: 'Search results' })
 const quickAdd = (page: Page) => page.getByRole('dialog', { name: 'Quick add' })
 
 /** A unique word, so the results hold only what the test made. */
 const word = () => `zq${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`
 
-test('[KB1] / and Ctrl or Cmd+K open search from any screen, and Esc closes it', async ({
+/** The results answer what was typed once they stop being busy. */
+const settled = (page: Page) => expect(results(page)).toHaveAttribute('aria-busy', 'false')
+
+test('[KB1] [KB3] [GS2] / and Ctrl or Cmd+K go to the search box on any screen; Esc closes, then leaves', async ({
   page,
 }) => {
   for (const path of ['/', '/deals', '/pipeline', '/contacts']) {
     await page.goto(path)
     await page.getByRole('heading', { level: 1 }).waitFor()
     await page.keyboard.press('/')
-    await expect(palette(page)).toBeVisible()
-    await expect(page.getByRole('combobox', { name: 'Search' })).toBeFocused()
+    await expect(searchBox(page)).toBeFocused()
+    await expect(results(page)).toBeVisible()
     await page.keyboard.press('Escape')
-    await expect(palette(page)).toBeHidden()
+    await expect(results(page)).toBeHidden()
+    await expect(searchBox(page)).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(searchBox(page)).not.toBeFocused()
     await page.keyboard.press('ControlOrMeta+k')
-    await expect(palette(page)).toBeVisible()
+    await expect(searchBox(page)).toBeFocused()
     await page.keyboard.press('Escape')
-    await expect(palette(page)).toBeHidden()
+    await page.keyboard.press('Escape')
   }
-  await page.getByRole('button', { name: /^Search/ }).click()
-  await expect(palette(page)).toBeVisible()
+  // A click outside closes the results too.
+  await searchBox(page).click()
+  await expect(results(page)).toBeVisible()
+  await page.getByRole('complementary', { name: 'Main' }).click({ position: { x: 40, y: 500 } })
+  await expect(results(page)).toBeHidden()
 })
 
-test('[GS1] typing finds records of all three kinds, grouped, with their key detail', async ({
+test('[GS1] [GS2] typing finds records of all three kinds, grouped, with their key detail', async ({
   page,
   request,
 }) => {
@@ -52,56 +62,76 @@ test('[GS1] typing finds records of all three kinds, grouped, with their key det
     contact_id: contact.id,
   })
   await page.goto('/')
+  await page.getByRole('heading', { level: 1 }).waitFor()
   await page.keyboard.press('/')
-  await page.getByRole('combobox', { name: 'Search' }).fill(w)
+  await searchBox(page).fill(w)
 
-  const box = palette(page)
-  // The list is the answer to what was typed once it stops being busy.
-  await expect(box.locator('[cmdk-list]')).toHaveAttribute('aria-busy', 'false')
-  await expect(box.getByRole('group', { name: 'Organizations', exact: true })).toContainText(
+  const list = results(page)
+  await settled(page)
+  await expect(list.getByRole('group', { name: 'Organizations', exact: true })).toContainText(
     `${w} Holdings`,
   )
-  const people = box.getByRole('group', { name: 'Contacts', exact: true })
+  const people = list.getByRole('group', { name: 'Contacts', exact: true })
   await expect(people).toContainText(`${w} Person`)
   await expect(people).toContainText(`${w}@example.com`)
   await expect(people).toContainText(`${w} Holdings`)
-  const deals = box.getByRole('group', { name: 'Deals', exact: true })
+  const deals = list.getByRole('group', { name: 'Deals', exact: true })
   await expect(deals).toContainText(`${w} rollout`)
   await expect(deals).toContainText(`New · ${money(4_250_000)}`)
-  await page.screenshot({ path: screen('search-palette.png') })
+  await expect(page.getByRole('status').filter({ hasText: '3 results' })).toBeAttached()
+  await page.screenshot({ path: screen('search-box.png') })
 
-  // The arrow keys and Enter jump to a record: the organization is selected first, the deal is
-  // two down. (Results that are still the previous answer cannot be opened, so Enter never goes
-  // to a stale row.)
+  // The arrow keys and Enter open a record from the box: the organization is selected first, the
+  // deal is two down. Then the box clears and closes.
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(new RegExp(`/deals/${deal.id}$`))
-  await expect(box).toBeHidden()
+  await expect(list).toBeHidden()
+  await expect(searchBox(page)).toHaveValue('')
 })
 
-test('[GS1] Enter on the first result opens it, and a click works too', async ({
+test('[GS1] [R10] the search ignores case: capitals find a name typed in small letters', async ({
+  page,
+  request,
+}) => {
+  const w = word()
+  const org = await makeOrg(request, `${w} acme`)
+  await page.goto('/pipeline')
+  await page.getByRole('heading', { level: 1 }).waitFor()
+  await page.keyboard.press('/')
+  await searchBox(page).fill(`${w} ACME`.toUpperCase())
+  await settled(page)
+  await expect(results(page).getByRole('option')).toHaveCount(1)
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(new RegExp(`/organizations/${org.id}$`))
+})
+
+test('[GS2] Enter on the first result opens it, and a click works too', async ({
   page,
   request,
 }) => {
   const w = word()
   const org = await makeOrg(request, `${w} First`)
   await page.goto('/pipeline')
+  await page.getByRole('heading', { level: 1 }).waitFor()
   await page.keyboard.press('/')
-  await page.getByRole('combobox', { name: 'Search' }).fill(w)
-  await expect(palette(page).getByRole('option')).toHaveCount(1)
+  await searchBox(page).fill(w)
+  await expect(results(page).getByRole('option')).toHaveCount(1)
+  await settled(page)
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(new RegExp(`/organizations/${org.id}$`))
 
   await page.keyboard.press('/')
-  await page.getByRole('combobox', { name: 'Search' }).fill(w)
-  await palette(page)
+  await searchBox(page).fill(w)
+  await settled(page)
+  await results(page)
     .getByRole('option', { name: new RegExp(`${w} First`) })
     .click()
   await expect(page).toHaveURL(new RegExp(`/organizations/${org.id}$`))
 })
 
-test('[GS1] at most five of each kind, and the server is asked once the typing pauses', async ({
+test('[GS1] [GS2] at most five of each kind, and the server is asked once the typing pauses', async ({
   page,
   request,
 }) => {
@@ -109,49 +139,53 @@ test('[GS1] at most five of each kind, and the server is asked once the typing p
   const org = await makeOrg(request, `${w} Bulk`)
   for (let n = 0; n < 7; n++) await makeContact(request, `${w} Contact ${n}`, org.id)
   await page.goto('/')
+  await page.getByRole('heading', { level: 1 }).waitFor()
   await page.keyboard.press('/')
-  await expect(palette(page).getByRole('option').first()).toBeVisible() // the recent ones
+  await expect(results(page).getByRole('option').first()).toBeVisible() // the recent ones
 
   const asked: string[] = []
   page.on('request', (r) => {
     const url = new URL(r.url())
     if (url.pathname === '/api/search') asked.push(url.searchParams.get('q') ?? '')
   })
-  await page.getByRole('combobox', { name: 'Search' }).pressSequentially(w, { delay: 10 })
+  await searchBox(page).pressSequentially(w, { delay: 10 })
   await expect.poll(() => asked.at(-1)).toBe(w)
-  const contacts = palette(page).getByRole('group', { name: 'Contacts', exact: true })
+  const contacts = results(page).getByRole('group', { name: 'Contacts', exact: true })
   await expect(contacts.getByRole('option')).toHaveCount(5)
   // Typed in one burst, so the keystrokes in between were never sent.
   expect(asked.length).toBeLessThanOrEqual(2)
 })
 
-test('[GS1] with nothing typed it shows recent records, and with no match it says so', async ({
+test('[GS3] with nothing typed it shows recent records, and with no match it says so', async ({
   page,
   request,
 }) => {
   const org = await makeOrg(request, unique('Just Added'))
   await page.goto('/')
+  await page.getByRole('heading', { level: 1 }).waitFor()
   await page.keyboard.press('/')
-  const box = palette(page)
-  await expect(box.getByRole('group', { name: 'Recent organizations' })).toContainText(org.name)
-  await expect(box.getByRole('group', { name: 'Recent contacts' })).toBeVisible()
-  await expect(box.getByRole('group', { name: 'Recent deals' })).toBeVisible()
+  const list = results(page)
+  await expect(list.getByRole('group', { name: 'Recent organizations' })).toContainText(org.name)
+  await expect(list.getByRole('group', { name: 'Recent contacts' })).toBeVisible()
+  await expect(list.getByRole('group', { name: 'Recent deals' })).toBeVisible()
 
-  await page.getByRole('combobox', { name: 'Search' }).fill('xyzzyplugh')
-  await expect(box.getByText("Nothing found for 'xyzzyplugh'.")).toBeVisible()
-  await expect(box.getByRole('option')).toHaveCount(0)
+  await searchBox(page).fill('xyzzyplugh')
+  await expect(list.getByText("Nothing found for 'xyzzyplugh'.")).toBeVisible()
+  await expect(list.getByRole('option')).toHaveCount(0)
 })
 
 test('[KB6] the letter shortcuts are ignored while typing in a field', async ({ page }) => {
   await page.goto('/contacts')
-  const search = page
-    .getByRole('searchbox')
-    .or(page.getByPlaceholder(/search/i))
-    .first()
+  // The table's own search box, and then the one in the top bar.
+  const search = page.getByRole('searchbox').first()
   await search.click()
   await page.keyboard.type('q/q')
   await expect(search).toHaveValue('q/q')
-  await expect(palette(page)).toBeHidden()
+  await expect(searchBox(page)).not.toBeFocused()
+  await expect(quickAdd(page)).toBeHidden()
+  await searchBox(page).click()
+  await page.keyboard.type('q/q')
+  await expect(searchBox(page)).toHaveValue('q/q')
   await expect(quickAdd(page)).toBeHidden()
 })
 
@@ -162,17 +196,11 @@ test('[KB6] shortcuts do nothing while a dialog is open, but Esc still closes it
   await page.keyboard.press('q')
   await expect(quickAdd(page)).toBeVisible()
   await page.keyboard.press('ControlOrMeta+k')
-  await expect(palette(page)).toBeHidden()
+  // The dialog hides the rest of the page from the accessibility tree, so find the box by its id.
+  await expect(page.locator('#global-search')).not.toBeFocused()
   await expect(quickAdd(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(quickAdd(page)).toBeHidden()
-
-  await page.keyboard.press('/')
-  await expect(palette(page)).toBeVisible()
-  await page.keyboard.press('Control+k')
-  await expect(page.getByRole('dialog')).toHaveCount(1)
-  await page.keyboard.press('Escape')
-  await expect(palette(page)).toBeHidden()
 })
 
 test('[KB6] Esc lets go of the log box on a record page, so Q works again', async ({

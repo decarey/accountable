@@ -4,18 +4,29 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import APIRouter, FastAPI, Request, Response
+from fastapi import APIRouter, Depends, FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.routing import APIRoute
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.types import Receive, Scope, Send
 
-from app.config import allowed_hosts, docs_enabled
+from app.config import (
+    allowed_hosts,
+    auth_mode,
+    check_settings,
+    docs_enabled,
+    frontend_dist,
+    supabase_url,
+)
 from app.db.bootstrap import ensure_database
-from app.errors import Duplicate, Invalid, NotFound
+from app.db.engine import get_engine
+from app.deps import get_context
+from app.errors import Duplicate, Invalid, NotFound, Unauthorized
 from app.routers import (
     activities,
+    auth,
     contacts,
     dashboard,
     deals,
@@ -25,25 +36,37 @@ from app.routers import (
     search,
     settings,
 )
+from app.services import users
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
-    """Migrate on every start, and load the sample data into a brand-new database (AMB-33)."""
+    """Refuse to start without the settings (RUN4), migrate on every start, load the sample data
+    into a brand-new database (AMB-33), and make sure a local one has the teammates (AU6)."""
+    check_settings()
     ensure_database()
+    if auth_mode() == "local":
+        with get_engine().begin() as connection:
+            users.ensure_local_teammates(connection)
     yield
 
 
+# Every route on `signed_in` needs a session token (A17, AU7), so none can be left open by mistake.
+signed_in = APIRouter(dependencies=[Depends(get_context)])
+signed_in.include_router(auth.router)
+signed_in.include_router(organizations.router)
+signed_in.include_router(contacts.router)
+signed_in.include_router(deals.router)
+signed_in.include_router(activities.router)
+signed_in.include_router(pipeline.router)
+signed_in.include_router(dashboard.router)
+signed_in.include_router(search.router)
+signed_in.include_router(settings.router)
+
 api = APIRouter(prefix="/api")
 api.include_router(health.router)
-api.include_router(organizations.router)
-api.include_router(contacts.router)
-api.include_router(deals.router)
-api.include_router(activities.router)
-api.include_router(pipeline.router)
-api.include_router(dashboard.router)
-api.include_router(search.router)
-api.include_router(settings.router)
+api.include_router(auth.open_router)
+api.include_router(signed_in)
 
 
 def _operation_id(route: APIRoute) -> str:
@@ -60,10 +83,23 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(api)
-# Only this computer's own names may reach the API. Without this, a web page on another site could
-# point its own domain at 127.0.0.1 and read the data (DNS rebinding). Browsers send the host they
-# were given, so the check turns those requests away.
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts())
+
+
+class HostCheck(TrustedHostMiddleware):
+    """Only this computer's own names and the service's own address may reach the app. Without
+    this, a web page on another site could point its own domain at 127.0.0.1 and read the data
+    (DNS rebinding). Browsers send the host they were given, so the check turns those requests
+    away. The health check is exempt: Render calls it under an internal name, and it reveals
+    nothing."""
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["path"] == "/api/health":
+            await self.app(scope, receive, send)
+            return
+        await super().__call__(scope, receive, send)
+
+
+app.add_middleware(HostCheck, allowed_hosts=allowed_hosts())
 
 # Sent on every response (AMB-90). The API answers JSON only, so it can forbid everything else, and
 # nothing may put it in a frame or have it sniffed as a script. Nothing here is worth keeping in a
@@ -75,6 +111,18 @@ _HEADERS = {
     "Cache-Control": "no-store",
 }
 _API_POLICY = "default-src 'none'; frame-ancestors 'none'"
+
+
+def page_policy() -> str:
+    """The pages may load only the app's own scripts, styles, fonts and images, and talk only to
+    the app and the Supabase address (A17). The charts set inline styles, hence 'unsafe-inline'
+    for styles only."""
+    connect = " ".join(source for source in ("'self'", supabase_url()) if source)
+    return (
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+        f"img-src 'self' data:; font-src 'self'; connect-src {connect}; "
+        "frame-ancestors 'none'; base-uri 'none'; form-action 'self'; object-src 'none'"
+    )
 
 
 def with_security_headers(response: Response, path: str) -> Response:
@@ -122,6 +170,10 @@ def register_error_handlers(target: FastAPI) -> None:
     async def handle_duplicate(_request: Request, error: Duplicate) -> JSONResponse:
         return error_response(409, "duplicate", str(error), existing_id=error.existing_id)
 
+    @target.exception_handler(Unauthorized)
+    async def handle_unauthorized(_request: Request, error: Unauthorized) -> JSONResponse:
+        return error_response(401, "unauthorized", str(error))
+
     @target.exception_handler(Invalid)
     async def handle_invalid(_request: Request, error: Invalid) -> JSONResponse:
         return error_response(422, "validation_error", str(error), error.fields)
@@ -157,10 +209,37 @@ def register_error_handlers(target: FastAPI) -> None:
         return response
 
     @target.exception_handler(StarletteHTTPException)
-    async def handle_http_error(_request: Request, error: StarletteHTTPException) -> JSONResponse:
+    async def handle_http_error(request: Request, error: StarletteHTTPException) -> Response:
         if error.status_code == 404:
-            return error_response(404, "not_found", "We can't find that.")
+            return built_frontend(request) or error_response(
+                404, "not_found", "We can't find that."
+            )
         return error_response(error.status_code, "http_error", str(error.detail))
+
+
+# Built files carry a content hash in their name, so they never change and may be kept (A17).
+_HASHED_ASSET_CACHE = "public, max-age=31536000, immutable"
+
+
+def built_frontend(request: Request) -> Response | None:
+    """RUN1: the built frontend, for any GET outside /api when it has been built. A file that
+    exists is served as itself, and every other path gets the page, whose router shows the screen
+    or the not-found page."""
+    dist = frontend_dist()
+    path = request.url.path
+    index = dist / "index.html"
+    if request.method not in ("GET", "HEAD") or path.startswith("/api") or not index.is_file():
+        return None
+    wanted = (dist / path.lstrip("/")).resolve()
+    if wanted.is_file() and wanted.is_relative_to(dist.resolve()) and wanted != index.resolve():
+        response = FileResponse(wanted)
+        if path.startswith("/assets/"):
+            response.headers["Cache-Control"] = _HASHED_ASSET_CACHE
+        response.headers["Content-Security-Policy"] = page_policy()
+        return response
+    response = FileResponse(index, media_type="text/html")
+    response.headers["Content-Security-Policy"] = page_policy()
+    return response
 
 
 register_error_handlers(app)

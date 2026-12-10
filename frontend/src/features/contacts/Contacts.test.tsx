@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { jsonResponse, renderWithProviders, stubApi } from '../../test/render'
+import { jsonResponse, renderWithProviders, stubApi, whoAdded } from '../../test/render'
 import type { Contact } from './api'
 import { ContactFormDialog } from './ContactFormDialog'
 import { ContactPage } from './ContactPage'
@@ -21,6 +21,7 @@ function contact(id: number, name: string, extra: Partial<Contact> = {}): Contac
     deal_count: 0,
     created_at: '2026-12-01T10:00:00Z',
     updated_at: '2026-12-01T10:00:00Z',
+    ...whoAdded(),
     ...extra,
   }
 }
@@ -341,7 +342,7 @@ describe('contact page links', () => {
 })
 
 describe('contact page', () => {
-  it('[C1] shows name, status chip, job title, email and phone as links, the organization link, and the panels', async () => {
+  it('[C1] [AU8] shows name, status chip, job title, email and phone as links, the organization link, who added it, and the panels', async () => {
     serve(() => JO)
     const renderPanels = vi.fn(() => <h2>Deals panel from the route table</h2>)
     renderWithProviders(<ContactPage renderPanels={renderPanels} />, '/contacts/1')
@@ -362,6 +363,7 @@ describe('contact page', () => {
     )
     expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument()
+    expect(screen.getByText(/Added by/)).toHaveTextContent('Added by Sample data on 1 Dec 2026')
     // The route table supplies the deals panel, given the contact and its organization.
     expect(await screen.findByText('Deals panel from the route table')).toBeInTheDocument()
     expect(renderPanels).toHaveBeenCalledWith({

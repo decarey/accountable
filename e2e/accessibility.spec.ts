@@ -64,7 +64,7 @@ async function violations(page: Page) {
     .map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)
 }
 
-/** SH6: open the app in dark mode, the way the toggle leaves it. */
+/** SH6: open the app in dark mode, the way choosing Dark in the user menu leaves it. */
 async function useDarkMode(page: Page) {
   await page.addInitScript(() => {
     // about:blank, between tests, has no storage to write to.
@@ -84,7 +84,7 @@ async function checkScreens(page: Page, request: APIRequestContext) {
   expect(found).toEqual({})
 }
 
-/** Axe over the Add deal dialog, the search palette and both steps of Quick add. */
+/** Axe over the Add deal dialog, the search results, the user menu and both steps of Quick add. */
 async function checkDialogs(page: Page) {
   const found: Record<string, string[]> = {}
   const check = async (name: string) => {
@@ -100,10 +100,16 @@ async function checkDialogs(page: Page) {
   await page.keyboard.press('Escape')
 
   await page.keyboard.press('/')
-  await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible()
+  await expect(page.getByRole('combobox', { name: 'Search' })).toBeFocused()
   await page.getByRole('combobox', { name: 'Search' }).fill('a')
-  await expect(page.locator('[cmdk-list]')).toHaveAttribute('aria-busy', 'false')
+  await expect(page.locator('#global-search-results')).toHaveAttribute('aria-busy', 'false')
   await check('Search')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('button', { name: /^Account menu/ }).click()
+  await expect(page.getByRole('menu')).toBeVisible()
+  await check('User menu')
   await page.keyboard.press('Escape')
 
   await page.keyboard.press('q')
@@ -119,7 +125,7 @@ test('[QB4] [QB5] axe finds no serious problems on any screen', async ({ page, r
   await checkScreens(page, request)
 })
 
-test('[QB4] [QB5] axe finds no serious problems in the dialogs, the palette or the menus', async ({
+test('[QB4] [QB5] axe finds no serious problems in the dialogs, the search results or the menus', async ({
   page,
 }) => {
   await checkDialogs(page)
@@ -133,7 +139,7 @@ test('[T11] [QB4] [QB5] [SH6] in dark mode, axe finds no serious problems on any
   await checkScreens(page, request)
 })
 
-test('[T11] [QB4] [QB5] [SH6] in dark mode, axe finds no serious problems in the dialogs, the palette or the menus', async ({
+test('[T11] [QB4] [QB5] [SH6] in dark mode, axe finds no serious problems in the dialogs, the search results or the menus', async ({
   page,
 }) => {
   await useDarkMode(page)
@@ -273,7 +279,7 @@ test('[QB5] [KB4] a keyboard-only journey: add an organization, find it, log a c
   // Find a contact with search, open it, and log a call, all from the keyboard.
   await page.keyboard.press('/')
   await page.keyboard.type(person.name)
-  await expect(page.locator('[cmdk-list]')).toHaveAttribute('aria-busy', 'false')
+  await expect(page.locator('#global-search-results')).toHaveAttribute('aria-busy', 'false')
   await page.keyboard.press('Enter')
   await expect(page).toHaveURL(new RegExp(`/contacts/${person.id}$`))
   const box = page.getByRole('textbox', { name: 'Description' })

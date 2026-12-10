@@ -14,7 +14,7 @@ test('[A1] the backend answers through the frontend proxy', async ({ request }) 
   expect(await response.json()).toEqual({ status: 'ok' })
 })
 
-test('[SH1] the shell shows the wordmark, five sections, Quick add and Search', async ({
+test('[SH1] [SH7] the shell shows the wordmark, five sections, Quick add, and search in the top bar', async ({
   page,
 }) => {
   await page.goto('/')
@@ -22,7 +22,14 @@ test('[SH1] the shell shows the wordmark, five sections, Quick add and Search', 
   await expect(sidebar.getByText('Accountable')).toBeVisible()
   await expect(sidebar.getByRole('link')).toHaveText(sections.map((s) => s.name))
   await expect(sidebar.getByRole('button', { name: /quick add/i })).toContainText('Q')
-  await expect(sidebar.getByRole('button', { name: /search/i })).toContainText('/')
+  await expect(sidebar.getByRole('button', { name: /search/i })).toHaveCount(0)
+  // SH7: the search box is on the left of the top bar, above the page title, up to 480px wide.
+  const box = page.getByRole('combobox', { name: 'Search' })
+  await expect(box).toHaveAttribute('placeholder', 'Search organizations, contacts and deals')
+  const field = (await box.locator('xpath=../..').boundingBox())!
+  const title = (await page.getByRole('heading', { level: 1 }).boundingBox())!
+  expect(field.y).toBeLessThan(title.y)
+  expect(field.width).toBeLessThanOrEqual(480)
   // The current section is marked with Sea Green.
   await expect(sidebar.getByRole('link', { name: 'Dashboard' })).toHaveCSS(
     'background-color',

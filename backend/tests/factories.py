@@ -3,6 +3,7 @@
 from datetime import date, datetime
 from typing import Any
 
+from fastapi.testclient import TestClient
 from sqlalchemy import Engine, Table, update
 
 from app.context import RequestContext
@@ -26,7 +27,7 @@ class Factory:
 
     def _insert(self, table: Table, values: dict[str, Any]) -> int:
         with self.engine.begin() as connection:
-            result = connection.execute(table.insert().values(**stamp_new(self.ctx, values)))
+            result = connection.execute(table.insert().values(**stamp_new(self.ctx, table, values)))
             assert result.inserted_primary_key is not None
             return int(result.inserted_primary_key[0])
 
@@ -106,5 +107,12 @@ class Factory:
     def archive(self, table: Table, row_id: int) -> None:
         with self.engine.begin() as connection:
             connection.execute(
-                update(table).where(table.c.id == row_id).values(**stamp_archived(self.ctx))
+                update(table).where(table.c.id == row_id).values(**stamp_archived(self.ctx, table))
             )
+
+
+def signed_in(client: TestClient, email: str = "sam@example.com") -> dict[str, str]:
+    """Sign a made-up teammate in through A21, and give the header their requests carry."""
+    response = client.post("/api/auth/local", json={"email": email, "password": "accountable"})
+    assert response.status_code == 200, response.text
+    return {"Authorization": f"Bearer {response.json()['access_token']}"}

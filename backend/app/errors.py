@@ -29,3 +29,10 @@ class Invalid(DomainError):
     ) -> None:
         self.fields = fields
         super().__init__(message)
+
+
+class Unauthorized(DomainError):
+    """No session token, or one that is expired, badly signed or from anywhere else (A17, AU7)."""
+
+    def __init__(self, message: str = "Sign in to continue.") -> None:
+        super().__init__(message)

@@ -194,7 +194,7 @@ Every test names the spec IDs it proves. The tests run with no internet connecti
 | File | Tests | IDs |
 | --- | --- | --- |
 | `test_auth.py` | Each route except the open ones refuses with no token, an expired token, a badly signed token, another project's issuer and the wrong audience: 401, `unauthorized`, "Sign in to continue." Health and auth-config answer signed out. A valid Supabase token, signed with the test key against the fake JWKS, gets through, and the person comes from it; an `X-User` header or a body field changes nothing. A local token is refused in Supabase mode, and a Supabase token in local mode. `A20` gives `local` with no keys in local mode, and the URL and publishable key in Supabase mode. `A21` signs in each teammate, refuses a wrong password with the exact message, and is a 404 in Supabase mode. `A22` returns name, email and initials, and a first request adds the person. | `AU7`, `A17`, `AU1`, `A20`, `A21`, `A22` |
-| `test_users.py` | A first token adds the person, and a second doesn't add them again. The Display name is used, or else the part of the email before the `@`. A changed Display name updates the row. Initials: "Sam Patel" is SP, "jo.chen" is JC, "Ana" is A, "anne-marie o_neil" is AO. Teammates are present after a local start, also in an existing database, and absent in Supabase mode. | `AU5`, `AU6`, `SH8` |
+| `test_users.py` | A first token adds the person, and a second doesn't add them again. The Display name is used, or else the part of the email before the `@`. A changed Display name updates the row. Initials: "Sam Patel" is SP, "jo.chen" is JC, "Ana" is A, "anne-marie o_neil" is AM. Teammates are present after a local start, also in an existing database, and absent in Supabase mode. | `AU5`, `AU6`, `SH8` |
 | `test_who.py` | Two people: one adds, the other edits, archives, moves on the board and marks a follow-up done. Each time `updated_by` is the second person and `created_by` is unchanged. The stage-change entry is added by the mover. The reads return `{ id, name }`, and a renamed person shows their new name. The seed's records are by Sample data. | `R7`, `AU8`, `DB5`, `A4`, `A8`, `A14` |
 | `test_settings.py` | Dismissing the banner hides it for that person only. | `D1`, `A16` |
 | `test_hosting.py` | `AUTH_MODE` unset with a setting missing: the start refuses and names it. Local mode with a Postgres URL is refused. `postgresql://` becomes `postgresql+psycopg://`. `.env.example` has the three names and no values. With a built `index.html` in a temporary `frontend/dist`, `/deals/7` serves it with the page policy, `/api/nope` is a JSON 404, and `/api/health` answers with any host. | `RUN1`, `RUN2`, `RUN4`, `A17` |
@@ -265,3 +265,16 @@ Every test names the spec IDs it proves. The tests run with no internet connecti
 | `QB3`–`QB5` | 1–3 | `smoke.spec.ts`, `accessibility.spec.ts`, `auth.spec.ts`, `npm start` by hand |
 | `QB6` | 1 | `scripts/check-test-speed.mjs` in every `npm test` |
 | `DEC9`–`DEC14` | Design | `trace-manual.json` (settled decisions) |
+| `SH5` | 3 | Retired: manual entry in `trace-manual.json`; `App.test.tsx` checks the button is gone |
+
+## 5. Notes from Build
+
+Where the build differed from this plan, and why:
+
+1. **The badge's name** (`SH8`, spec changed). axe's label-in-name rule (`QB4`, WCAG 2.5.3) fails a button whose name doesn't contain the text it shows, so a voice-control user can't say "SP". The name is now "Account menu, signed in as Sam Patel, SP". axe ignores text in brackets, so the initials follow a comma.
+2. **The user menu is not modal.** Radix's modal menu hides the rest of the page from screen readers while it stays focusable, which axe reports as `aria-hidden-focus`. Esc and a click outside still close it, and shortcuts still wait while it is open (`role="menu"`, `KB6`).
+3. **`SearchBox` is its own listbox, not `cmdk`.** `cmdk` overwrites the ids of its input, list and rows, so the input could not keep `global-search` and `aria-controls` could not point at the list. The box handles the arrow keys, Enter and Esc itself (about 30 lines) with stable ids. `cmdk` stays for the forms' searchable selects and Quick add.
+4. **Migrations run with foreign keys off on SQLite** (`bootstrap.run_alembic`), checked with `PRAGMA foreign_key_check` before commit. The batch copies of 0002 otherwise fail on a database that has data. `users.auth_id` is a unique index rather than a constraint, so adding it needs no copy.
+5. **Initials**: "anne-marie o_neil" is AM, not AO, as `SH8` takes the first two words.
+6. **`RUN5`** has two tests in `test_hosting.py`: the test run itself has local mode and no Supabase settings, and `dev`, `seed` and the Playwright run drop them.
+7. **Existing e2e tests** needed three waits, not fixes: sign-in adds a step before the app renders, so a test that typed or read straight after `goto` or a reload now waits for the page first.

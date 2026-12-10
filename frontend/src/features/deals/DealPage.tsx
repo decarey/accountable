@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { TimelinePanel } from '../activities'
 import { ApiError, messageOf } from '../../api/errors'
+import { AddedBy } from '../../components/AddedBy'
 import { Button } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
 import { ErrorState } from '../../components/ErrorState'
@@ -98,6 +99,14 @@ export function DealPage() {
               </Link>
             ) : null}
           </p>
+          <div className="mt-2">
+            <AddedBy
+              createdBy={deal.created_by}
+              createdAt={deal.created_at}
+              updatedBy={deal.updated_by}
+              updatedAt={deal.updated_at}
+            />
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <Button icon={EditIcon} onClick={() => setEditing(true)}>

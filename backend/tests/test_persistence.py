@@ -2,15 +2,24 @@
 sample data back (AMB-33). A restart here is the backend's own startup, run again on the same
 file."""
 
+from collections.abc import Generator
+from contextlib import contextmanager
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app.db.engine import dispose_engines
 from app.main import app
+from tests.factories import signed_in
 
 
-def start() -> TestClient:
-    return TestClient(app)
+@contextmanager
+def start() -> Generator[TestClient]:
+    """The backend's start-up (settings check, migrations, sample data, teammates), then Sam
+    signed in."""
+    with TestClient(app) as client:
+        client.headers.update(signed_in(client))
+        yield client
 
 
 def listing(client: TestClient, path: str) -> dict:

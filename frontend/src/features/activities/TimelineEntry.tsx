@@ -55,6 +55,8 @@ export function TimelineEntry({
               <time dateTime={entry.occurred_at} title={when.title}>
                 {when.text}
               </time>
+              <span aria-hidden="true">·</span>
+              <AddedByName entry={entry} />
               {showOwner ? <EntryOwners entry={entry} /> : null}
             </div>
             <p className="mt-0.5 break-words whitespace-pre-wrap">{entry.description}</p>
@@ -98,6 +100,9 @@ function SystemEntry({ entry, showOwner }: { entry: Activity; showOwner: boolean
       <span className="text-[0.8rem]" title={when.title}>
         {when.text}
       </span>
+      <span className="text-[0.8rem]">
+        <AddedByName entry={entry} />
+      </span>
       {showOwner && entry.deal ? (
         <Link to={routes.deal(entry.deal.id)} className="text-cerulean-ink hover:underline">
           {entry.deal.name}
@@ -105,6 +110,11 @@ function SystemEntry({ entry, showOwner }: { entry: Activity; showOwner: boolean
       ) : null}
     </li>
   )
+}
+
+/** TL2, AU8: who added the entry. One still being saved names the person adding it. */
+function AddedByName({ entry }: { entry: Activity }) {
+  return entry.created_by.name ? <span>by {entry.created_by.name}</span> : null
 }
 
 /** AMB-17: on an organization page, links to the contact and deal an entry belongs to. */

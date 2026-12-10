@@ -1,4 +1,4 @@
-"""Settings routes (A16)."""
+"""Settings routes (A16): the signed-in person's own."""
 
 from fastapi import APIRouter
 
@@ -10,8 +10,8 @@ router = APIRouter(tags=["settings"])
 
 
 @router.get("/settings")
-def get_settings(db: Db) -> SettingsRead:
-    return service.get_settings(db)
+def get_settings(db: Db, ctx: Ctx) -> SettingsRead:
+    return service.get_settings(db, ctx)
 
 
 @router.patch("/settings")

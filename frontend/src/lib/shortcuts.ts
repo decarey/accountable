@@ -1,5 +1,13 @@
 import { useEffect, useRef } from 'react'
 
+/** The search box in the top bar (GS1), which `/` and Cmd/Ctrl+K put the focus in (KB1). */
+export const SEARCH_INPUT_ID = 'global-search'
+
+/** KB1: put the focus in the search box, which opens its results. */
+export function focusSearch(root: Document = document): void {
+  root.getElementById(SEARCH_INPUT_ID)?.focus()
+}
+
 /** KB1, KB2 and KB7: which action a key press asks for, if any. */
 export type Shortcut = 'search' | 'quick-add' | 'theme'
 
@@ -27,13 +35,13 @@ export function isTyping(target: EventTarget | null): boolean {
   return false
 }
 
-/** AMB-28: with a dialog, or the search palette, open, the shortcuts do nothing. */
+/** AMB-28, KB6: with a dialog or a menu (the user menu) open, the shortcuts do nothing. */
 export function dialogIsOpen(root: ParentNode = document): boolean {
-  return root.querySelector('[role="dialog"], [role="alertdialog"]') !== null
+  return root.querySelector('[role="dialog"], [role="alertdialog"], [role="menu"]') !== null
 }
 
 /**
- * KB1, KB2, KB6, KB7: `/` and Cmd or Ctrl+K open search, `Q` opens Quick add, `D` switches between
+ * KB1, KB2, KB6, KB7: `/` and Cmd or Ctrl+K go to the search box, `Q` opens Quick add, `D` switches between
  * light and dark mode. The letters are ignored
  * while typing in a field, with Cmd, Ctrl or Alt held, or with a dialog open. Cmd or Ctrl+K is not
  * a letter on its own, so it works from a field too.

@@ -21,6 +21,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Auth Config */
+        get: operations["get_auth_config"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/local": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign In Locally */
+        post: operations["sign_in_locally"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Me */
+        get: operations["get_me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizations": {
         parameters: {
             query?: never;
@@ -447,6 +498,7 @@ export interface components {
             created_at: string;
             /** Updated At */
             updated_at: string;
+            created_by: components["schemas"]["UserRef"];
         };
         /**
          * ActivityRef
@@ -496,6 +548,21 @@ export interface components {
             activities: number;
         };
         /**
+         * AuthConfig
+         * @description A20: how the browser signs in. Nothing here is secret: the publishable key is public.
+         */
+        AuthConfig: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "local" | "supabase";
+            /** Supabase Url */
+            supabase_url?: string | null;
+            /** Publishable Key */
+            publishable_key?: string | null;
+        };
+        /**
          * ContactCreate
          * @description Only the shape is checked here. The rules and messages live in the service (F-CON1 to 6).
          */
@@ -539,6 +606,8 @@ export interface components {
             created_at: string;
             /** Updated At */
             updated_at: string;
+            created_by: components["schemas"]["UserRef"];
+            updated_by: components["schemas"]["UserRef"];
         };
         /** ContactRef */
         ContactRef: {
@@ -634,6 +703,8 @@ export interface components {
             created_at: string;
             /** Updated At */
             updated_at: string;
+            created_by: components["schemas"]["UserRef"];
+            updated_by: components["schemas"]["UserRef"];
         };
         /**
          * DealUpdate
@@ -688,6 +759,36 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * LocalSignIn
+         * @description A21: a made-up teammate's email and password (AU6).
+         */
+        LocalSignIn: {
+            /**
+             * Email
+             * @default
+             */
+            email: string;
+            /**
+             * Password
+             * @default
+             */
+            password: string;
+        };
+        /**
+         * Me
+         * @description A22: the signed-in person.
+         */
+        Me: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            /** Email */
+            email: string;
+            /** Initials */
+            initials: string;
         };
         /** MonthWon */
         MonthWon: {
@@ -748,6 +849,8 @@ export interface components {
             created_at: string;
             /** Updated At */
             updated_at: string;
+            created_by: components["schemas"]["UserRef"];
+            updated_by: components["schemas"]["UserRef"];
         };
         /** OrganizationRef */
         OrganizationRef: {
@@ -846,6 +949,13 @@ export interface components {
             /** Deals */
             deals: components["schemas"]["DealRead"][];
         };
+        /** Session */
+        Session: {
+            /** Access Token */
+            access_token: string;
+            /** Expires At */
+            expires_at: string;
+        };
         /** SettingsRead */
         SettingsRead: {
             /** Welcome Dismissed */
@@ -866,6 +976,16 @@ export interface components {
             value_cents: number;
             /** Expected Revenue Cents */
             expected_revenue_cents: number;
+        };
+        /**
+         * UserRef
+         * @description A person, as a record names who added or last changed it (AU8).
+         */
+        UserRef: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -914,6 +1034,79 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    get_auth_config: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthConfig"];
+                };
+            };
+        };
+    };
+    sign_in_locally: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LocalSignIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Session"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_me: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
                 };
             };
         };

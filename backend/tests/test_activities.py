@@ -305,7 +305,7 @@ def test_a_stage_change_entry_is_never_a_follow_up(client: TestClient, make: Fac
 def test_an_entry_is_owned_and_stamped(client: TestClient, make: Factory) -> None:
     from sqlalchemy import select
 
-    from app.context import DEFAULT_USER_ID
+    from app.context import SAMPLE_DATA_USER_ID
     from app.db.engine import get_engine
     from app.db.tables import activities
 
@@ -313,6 +313,6 @@ def test_an_entry_is_owned_and_stamped(client: TestClient, make: Factory) -> Non
     entry_id = log(client, contact_id=contact).json()["id"]
     with get_engine().connect() as connection:
         row = connection.execute(select(activities).where(activities.c.id == entry_id)).one()
-    assert row.owner_id == DEFAULT_USER_ID
+    assert row.owner_id == SAMPLE_DATA_USER_ID
     assert row.created_at == FIXED_NOW
     assert isinstance(row.occurred_at, datetime)

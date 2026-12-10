@@ -52,7 +52,12 @@ def _create_engine(url: str) -> Engine:
         restrict_to_owner(file)
         for backup in file.parent.glob(f"{file.name}.backup-*"):  # copies made before this rule
             restrict_to_owner(backup)
-    engine = create_engine(url)
+    if parsed.get_backend_name() == "postgresql":
+        # Supabase's free session pooler allows few clients, and a service that has slept leaves
+        # stale connections behind, so keep the pool small and test a connection before use.
+        engine = create_engine(url, pool_size=5, max_overflow=2, pool_pre_ping=True)
+    else:
+        engine = create_engine(url)
     if parsed.get_backend_name() == "sqlite":
 
         @event.listens_for(engine, "connect")

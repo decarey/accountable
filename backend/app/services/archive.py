@@ -97,6 +97,6 @@ def archive(
             connection.execute(
                 update(table)
                 .where(table.c.id.in_(chunk), active(table))
-                .values(**stamp_archived(ctx))
+                .values(**stamp_archived(ctx, table))
             )
     return counts_of(found, root)

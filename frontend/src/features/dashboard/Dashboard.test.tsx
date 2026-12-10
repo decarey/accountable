@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { jsonResponse, renderWithProviders, stubApi } from '../../test/render'
+import { jsonResponse, renderWithProviders, SAM, stubApi } from '../../test/render'
 import type { Dashboard } from './api'
 import { DashboardScreen } from './DashboardScreen'
 
@@ -39,6 +39,7 @@ function entry(id: number, description: string, extra: Record<string, unknown> =
     deal: null,
     created_at: '2026-12-08T10:00:00Z',
     updated_at: '2026-12-08T10:00:00Z',
+    created_by: SAM,
     ...extra,
   }
 }
@@ -93,6 +94,7 @@ const DATA = {
       type: null,
       deal_id: 5,
       deal: { id: 5, name: 'Atlas retainer' },
+      created_by: { id: 3, name: 'Jo Chen' },
     }),
   ],
 } satisfies Record<string, unknown> as unknown as Dashboard
@@ -151,7 +153,7 @@ describe('dashboard', () => {
     renderWithProviders(<DashboardScreen />)
     const banner = await screen.findByRole('region', { name: 'Welcome' })
     expect(banner).toHaveTextContent('This is sample data so you can look around.')
-    expect(banner).toHaveTextContent('npm run seed')
+    expect(banner).toHaveTextContent("Archive what you don't need when you're ready to start.")
     await user.click(within(banner).getByRole('button', { name: 'Dismiss' }))
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Welcome' })).toBeNull())
     const patch = calls.find((c) => c.method === 'PATCH')
@@ -256,7 +258,7 @@ describe('dashboard', () => {
     expect(list.getAllByRole('listitem')).toHaveLength(10)
   })
 
-  it('[D7] recent activity shows user entries and stage moves with links', async () => {
+  it('[D7] [AU8] recent activity shows user entries and stage moves, who did each, and links', async () => {
     serve(DATA)
     renderWithProviders(<DashboardScreen />)
     const list = within(await screen.findByRole('list', { name: 'Recent activity' }))
@@ -264,12 +266,14 @@ describe('dashboard', () => {
     expect(rows).toHaveLength(2)
     expect(rows[0]).toHaveTextContent('Rang about the renewal')
     expect(rows[0]).toHaveTextContent('Call')
+    expect(rows[0]).toHaveTextContent('by Sam Patel')
     expect(within(rows[0]!).getByRole('link', { name: 'Mina Patel' })).toHaveAttribute(
       'href',
       '/contacts/2',
     )
     expect(rows[1]).toHaveTextContent('Moved from New to Qualified')
     expect(rows[1]).toHaveTextContent('Stage change')
+    expect(rows[1]).toHaveTextContent('by Jo Chen')
     expect(within(rows[1]!).getByRole('link', { name: 'Atlas retainer' })).toHaveAttribute(
       'href',
       '/deals/5',

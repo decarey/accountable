@@ -3,7 +3,7 @@ from sqlalchemy import Engine, inspect, select, text, update
 from sqlalchemy.engine import Connection
 from sqlalchemy.exc import IntegrityError
 
-from app.context import DEFAULT_USER_ID, RequestContext
+from app.context import SAMPLE_DATA_USER_ID, RequestContext
 from app.db.scope import active, stamp_archived, stamp_changed, stamp_new
 from app.db.tables import (
     STANDARD_COLUMN_NAMES,
@@ -20,7 +20,9 @@ pytestmark = pytest.mark.usefixtures("engine")
 
 
 def add_org(connection: Connection, ctx: RequestContext, name: str = "Acme Ltd") -> int:
-    result = connection.execute(organizations.insert().values(**stamp_new(ctx, {"name": name})))
+    result = connection.execute(
+        organizations.insert().values(**stamp_new(ctx, organizations, {"name": name}))
+    )
     assert result.inserted_primary_key is not None
     return int(result.inserted_primary_key[0])
 
@@ -41,7 +43,7 @@ def test_every_table_has_the_standard_columns(engine: Engine) -> None:
     for name in names:
         columns = {column["name"] for column in inspector.get_columns(name)}
         assert set(STANDARD_COLUMN_NAMES) <= columns, f"{name} is missing a standard column"
-        # Everything except `settings` (keyed by name) has an integer id.
+        # Everything except `settings` (keyed by person and name) has an integer id.
         assert ("id" in columns) == (name != "settings"), name
 
 
@@ -51,16 +53,16 @@ def test_new_rows_are_owned_by_the_default_user_with_server_timestamps(
 ) -> None:
     org_id = add_org(connection, ctx)
     row = connection.execute(select(organizations).where(organizations.c.id == org_id)).one()
-    assert row.owner_id == DEFAULT_USER_ID
+    assert row.owner_id == SAMPLE_DATA_USER_ID
     assert row.created_at == ctx.now
     assert row.updated_at == ctx.now
     assert row.archived_at is None
 
 
 @pytest.mark.spec("DB1", "R7")
-def test_the_default_user_exists_and_has_no_owner(connection: Connection) -> None:
+def test_the_sample_data_user_exists_and_has_no_owner(connection: Connection) -> None:
     user = connection.execute(select(users)).one()
-    assert (user.id, user.name, user.owner_id) == (DEFAULT_USER_ID, "You", None)
+    assert (user.id, user.name, user.owner_id) == (SAMPLE_DATA_USER_ID, "Sample data", None)
 
 
 @pytest.mark.spec("DB1", "R7")
@@ -70,7 +72,7 @@ def test_updating_moves_updated_at(connection: Connection, ctx: RequestContext) 
     connection.execute(
         update(organizations)
         .where(organizations.c.id == org_id)
-        .values(**stamp_changed(later, {"industry": "Retail"}))
+        .values(**stamp_changed(later, organizations, {"industry": "Retail"}))
     )
     row = connection.execute(select(organizations).where(organizations.c.id == org_id)).one()
     assert row.created_at == ctx.now
@@ -84,7 +86,9 @@ def test_active_hides_archived_rows_but_they_stay_in_the_table(
     keep = add_org(connection, ctx, "Keep Ltd")
     gone = add_org(connection, ctx, "Gone Ltd")
     connection.execute(
-        update(organizations).where(organizations.c.id == gone).values(**stamp_archived(ctx))
+        update(organizations)
+        .where(organizations.c.id == gone)
+        .values(**stamp_archived(ctx, organizations))
     )
     visible = connection.execute(select(organizations.c.id).where(active(organizations))).scalars()
     assert list(visible) == [keep]
@@ -100,6 +104,7 @@ def test_foreign_keys_are_enforced(connection: Connection, ctx: RequestContext) 
             deals.insert().values(
                 **stamp_new(
                     ctx,
+                    deals,
                     {
                         "name": "Orphan",
                         "value_cents": 100,
@@ -125,7 +130,7 @@ def test_a_deal_cannot_have_a_negative_value_or_an_impossible_probability(
             "organization_id": org_id,
             **changes,
         }
-        return stamp_new(ctx, values)
+        return stamp_new(ctx, deals, values)
 
     for bad in ({"value_cents": -1}, {"probability": 101}, {"probability": -1}, {"stage": "Dead"}):
         with connection.begin_nested(), pytest.raises(IntegrityError):
@@ -136,14 +141,16 @@ def test_a_deal_cannot_have_a_negative_value_or_an_impossible_probability(
 @pytest.mark.spec("DB1")
 def test_an_activity_needs_a_contact_or_a_deal(connection: Connection, ctx: RequestContext) -> None:
     orphan = stamp_new(
-        ctx, {"kind": "user", "type": "note", "description": "x", "occurred_at": ctx.now}
+        ctx,
+        activities,
+        {"kind": "user", "type": "note", "description": "x", "occurred_at": ctx.now},
     )
     with connection.begin_nested(), pytest.raises(IntegrityError):
         connection.execute(activities.insert().values(**orphan))
     org_id = add_org(connection, ctx)
     contact = connection.execute(
         contacts.insert().values(
-            **stamp_new(ctx, {"name": "Jo", "status": "lead", "organization_id": org_id})
+            **stamp_new(ctx, contacts, {"name": "Jo", "status": "lead", "organization_id": org_id})
         )
     )
     assert contact.inserted_primary_key is not None
@@ -190,7 +197,7 @@ def test_duplicate_names_and_emails_are_refused_ignoring_case_and_archived_rows(
         add_org(connection, ctx, "ACME LTD")
 
     def contact(email: str | None) -> dict:
-        return stamp_new(ctx, {"name": "Jo", "status": "lead", "email": email})
+        return stamp_new(ctx, contacts, {"name": "Jo", "status": "lead", "email": email})
 
     connection.execute(contacts.insert().values(**contact("jo@acme.example")))
     with connection.begin_nested(), pytest.raises(IntegrityError):
@@ -203,19 +210,22 @@ def test_duplicate_names_and_emails_are_refused_ignoring_case_and_archived_rows(
     connection.execute(
         update(organizations)
         .where(organizations.c.name == "Acme Ltd")
-        .values(**stamp_archived(ctx))
+        .values(**stamp_archived(ctx, organizations))
     )
     add_org(connection, ctx, "Acme Ltd")
 
 
 @pytest.mark.spec("DB2")
-def test_settings_hold_a_key_and_a_value(connection: Connection, ctx: RequestContext) -> None:
-    connection.execute(
-        settings.insert().values(**stamp_new(ctx, {"key": "welcome_dismissed", "value": "true"}))
-    )
-    row = connection.execute(select(settings)).one()
-    assert (row.key, row.value, row.owner_id) == ("welcome_dismissed", "true", DEFAULT_USER_ID)
-    with connection.begin_nested(), pytest.raises(IntegrityError):
-        connection.execute(
-            settings.insert().values(**stamp_new(ctx, {"key": "welcome_dismissed", "value": "x"}))
+def test_settings_hold_a_key_and_a_value_for_each_person(
+    connection: Connection, ctx: RequestContext
+) -> None:
+    def setting(user_id: int, value: str) -> dict:
+        return stamp_new(
+            ctx, settings, {"user_id": user_id, "key": "welcome_dismissed", "value": value}
         )
+
+    connection.execute(settings.insert().values(**setting(SAMPLE_DATA_USER_ID, "true")))
+    row = connection.execute(select(settings)).one()
+    assert (row.user_id, row.key, row.value) == (SAMPLE_DATA_USER_ID, "welcome_dismissed", "true")
+    with connection.begin_nested(), pytest.raises(IntegrityError):
+        connection.execute(settings.insert().values(**setting(SAMPLE_DATA_USER_ID, "x")))

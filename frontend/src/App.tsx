@@ -2,12 +2,13 @@ import { Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
 import { NotFound } from './components/NotFound'
 import { QuickAddDialog } from './features/activities'
+import { useSignedIn } from './features/auth'
 import { ContactPage, ContactsPanel, ContactsScreen } from './features/contacts'
 import { DashboardScreen } from './features/dashboard'
 import { DealPage, DealsPanel, DealsScreen } from './features/deals'
 import { OrganizationPage, OrganizationsScreen } from './features/organizations'
 import { PipelineScreen } from './features/pipeline'
-import { SearchPalette } from './features/search'
+import { SearchBox } from './features/search'
 import { routePatterns } from './lib/routes'
 
 /**
@@ -15,19 +16,16 @@ import { routePatterns } from './lib/routes'
  * import another to build a page.
  */
 export function App() {
+  const { me, signOut } = useSignedIn()
   return (
     <Routes>
       <Route
         element={
           <AppShell
+            search={<SearchBox />}
+            account={{ name: me.name, email: me.email, initials: me.initials, signOut }}
             overlays={(shell) => (
-              <>
-                <SearchPalette open={shell.searchOpen} onOpenChange={shell.onSearchOpenChange} />
-                <QuickAddDialog
-                  open={shell.quickAddOpen}
-                  onOpenChange={shell.onQuickAddOpenChange}
-                />
-              </>
+              <QuickAddDialog open={shell.quickAddOpen} onOpenChange={shell.onQuickAddOpenChange} />
             )}
           />
         }

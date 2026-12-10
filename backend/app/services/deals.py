@@ -14,7 +14,7 @@ from app.errors import Invalid, NotFound
 from app.schemas.common import ArchiveCounts, Page
 from app.schemas.contacts import OrganizationRef
 from app.schemas.deals import ContactRef, DealCreate, DealRead, DealUpdate
-from app.services import activities, archive
+from app.services import activities, archive, users
 from app.services.listing import ListParams, fetch_page, fetch_rows, search_filter, sort_clauses
 from app.services.validation import Rule, apply_rules, date_problem, keep, name_rule
 
@@ -51,10 +51,14 @@ def _late(today: date) -> ColumnElement[bool]:
 
 
 # An archived contact or organization reads as none (R3, AMB-15).
-_joined = deals.outerjoin(
-    organizations,
-    and_(organizations.c.id == deals.c.organization_id, active(organizations)),
-).outerjoin(contacts, and_(contacts.c.id == deals.c.contact_id, active(contacts)))
+_joined = (
+    users.join_who(deals, deals)
+    .outerjoin(
+        organizations,
+        and_(organizations.c.id == deals.c.organization_id, active(organizations)),
+    )
+    .outerjoin(contacts, and_(contacts.c.id == deals.c.contact_id, active(contacts)))
+)
 
 _SEARCHABLE = (deals.c.name, organizations.c.name)  # AMB-24
 _SORTABLE = {
@@ -88,6 +92,7 @@ def _select_read(today: date) -> Select:  # pyright: ignore[reportMissingTypeArg
             deals.c.position,
             deals.c.created_at,
             deals.c.updated_at,
+            *users.who_columns(),
         )
         .select_from(_joined)
         .where(active(deals))
@@ -120,6 +125,8 @@ def _to_read(row: Row[Any]) -> DealRead:
         position=data["position"],
         created_at=data["created_at"],
         updated_at=data["updated_at"],
+        created_by=users.added_by(data),
+        updated_by=users.changed_by(data),
     )
 
 
@@ -215,6 +222,7 @@ def _record_history(
         insert(deal_stage_history).values(
             **stamp_new(
                 ctx,
+                deal_stage_history,
                 {
                     "deal_id": deal_id,
                     "from_stage": from_stage,
@@ -253,6 +261,7 @@ def change_stage(
         .values(
             **stamp_changed(
                 ctx,
+                deals,
                 {
                     "stage": to_stage,
                     "probability": STAGE_PROBABILITY[to_stage]
@@ -317,7 +326,7 @@ def _place(
     connection.execute(
         update(deals)
         .where(deals.c.id == deal_id)
-        .values(**stamp_changed(ctx, {"position": position}))
+        .values(**stamp_changed(ctx, deals, {"position": position}))
     )
 
 
@@ -428,7 +437,7 @@ def create_deal(connection: Connection, ctx: RequestContext, data: DealCreate) -
         values["probability"] = STAGE_PROBABILITY[values["stage"]]  # R6
     values["position"] = _next_position(connection, values["stage"])
 
-    result = connection.execute(insert(deals).values(**stamp_new(ctx, values)))
+    result = connection.execute(insert(deals).values(**stamp_new(ctx, deals, values)))
     if result.inserted_primary_key is None:  # pragma: no cover - SQLAlchemy always sets it here
         raise RuntimeError("The new deal has no id.")
     deal_id = int(result.inserted_primary_key[0])
@@ -464,7 +473,7 @@ def update_deal(
         connection.execute(
             update(deals)
             .where(deals.c.id == deal_id, active(deals))
-            .values(**stamp_changed(ctx, values))
+            .values(**stamp_changed(ctx, deals, values))
         )
     if stage_changes and new_stage is not None:
         # AMB-10: a probability sent with the stage change wins; otherwise the stage's usual one.

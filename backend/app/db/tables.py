@@ -1,9 +1,9 @@
-"""Every table, defined once with SQLAlchemy Core (DB1 to DB4).
+"""Every table, defined once with SQLAlchemy Core (DB1 to DB6).
 
 Money is integer cents (R1). Timestamps are naive UTC (AMB-3). Every table carries the standard
-columns `created_at`, `updated_at`, `owner_id` and `archived_at` (DB1). The duplicate rules are
-backed by partial unique indexes, declared for both SQLite and Postgres so the move later is a
-config change.
+columns `created_at`, `updated_at`, `owner_id` and `archived_at` (DB1), and the four records people
+change also carry `updated_by_id` (R7). The duplicate rules are backed by partial unique indexes,
+declared for both SQLite and Postgres.
 """
 
 from sqlalchemy import (
@@ -54,6 +54,11 @@ def standard_columns(*, owner_nullable: bool = False) -> list[Column]:
     ]
 
 
+def updated_by_column() -> Column:
+    """Who last changed the row (R7). Set by the stamping helpers in db/scope.py."""
+    return Column("updated_by_id", Integer, ForeignKey("users.id"), nullable=False)
+
+
 def _in(column: str, values: tuple[str, ...]) -> str:
     return f"{column} IN ({', '.join(repr(v) for v in values)})"
 
@@ -63,8 +68,12 @@ users = Table(
     metadata,
     Column("id", Integer, primary_key=True),
     Column("name", String(120), nullable=False),
-    # A user has no owner; the default user's owner_id stays null (AMB-40).
+    # DB5: the id the person's sign-in gives them. Null only for user 1, "Sample data".
+    Column("auth_id", String(64)),
+    Column("email", String(255)),
+    # A user has no owner; their owner_id stays null (AMB-40).
     *standard_columns(owner_nullable=True),
+    Index("ux_users_auth_id", "auth_id", unique=True),
 )
 
 organizations = Table(
@@ -76,6 +85,7 @@ organizations = Table(
     Column("industry", String(120)),
     Column("notes", Text),
     *standard_columns(),
+    updated_by_column(),
     Index("ix_organizations_archived_name", "archived_at", "name"),
     Index("ix_organizations_industry", "industry"),
     Index("ix_organizations_updated_at", "updated_at"),
@@ -101,6 +111,7 @@ contacts = Table(
     Column("status", String(20), nullable=False, server_default="lead"),
     Column("organization_id", Integer, ForeignKey("organizations.id")),
     *standard_columns(),
+    updated_by_column(),
     CheckConstraint(_in("status", CONTACT_STATUSES), name="status"),
     Index("ix_contacts_archived_name", "archived_at", "name"),
     Index("ix_contacts_organization_id", "organization_id"),
@@ -133,6 +144,7 @@ deals = Table(
     Column("organization_id", Integer, ForeignKey("organizations.id"), nullable=False),
     Column("contact_id", Integer, ForeignKey("contacts.id")),
     *standard_columns(),
+    updated_by_column(),
     CheckConstraint(_in("stage", STAGES), name="stage"),
     CheckConstraint("value_cents >= 0", name="value_not_negative"),
     CheckConstraint("probability >= 0 AND probability <= 100", name="probability_range"),
@@ -158,6 +170,7 @@ activities = Table(
     Column("contact_id", Integer, ForeignKey("contacts.id")),
     Column("deal_id", Integer, ForeignKey("deals.id")),
     *standard_columns(),
+    updated_by_column(),
     CheckConstraint(_in("kind", ACTIVITY_KINDS), name="kind"),
     CheckConstraint("type IS NULL OR " + _in("type", ACTIVITY_TYPES), name="type"),
     # A9: tied to a contact or a deal, at least one.
@@ -185,10 +198,11 @@ deal_stage_history = Table(
     Index("ix_deal_stage_history_to_stage", "to_stage", "changed_at"),
 )
 
-# DB2: key and value, currently only `welcome_dismissed`.
+# DB2: each person's own key and value, currently only `welcome_dismissed`.
 settings = Table(
     "settings",
     metadata,
+    Column("user_id", Integer, ForeignKey("users.id"), primary_key=True),
     Column("key", String(100), primary_key=True),
     Column("value", Text, nullable=False),
     *standard_columns(),

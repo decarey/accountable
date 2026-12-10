@@ -20,6 +20,7 @@ from app.schemas.activities import (
     FollowUps,
 )
 from app.schemas.common import ArchiveCounts
+from app.services import users
 from app.services.validation import DATE_MESSAGE, MAX_DATE, MIN_DATE, date_problem, tidy
 
 WHAT = "activity"
@@ -27,7 +28,7 @@ DESCRIPTION_LIMIT = 2000
 TIMELINE_LIMIT = 500  # AMB-53
 
 # A contact or a deal only shows while it is active (R3).
-_contact_join = activities.outerjoin(
+_contact_join = users.join_who(activities, activities, changed=False).outerjoin(
     contacts, and_(contacts.c.id == activities.c.contact_id, active(contacts))
 )
 _deal_join = _contact_join.outerjoin(deals, and_(deals.c.id == activities.c.deal_id, active(deals)))
@@ -41,6 +42,7 @@ def _select_read() -> Select:  # pyright: ignore[reportMissingTypeArgument]
             contacts.c.name.label("c_name"),
             deals.c.id.label("d_id"),
             deals.c.name.label("d_name"),
+            *users.who_columns(changed=False),
         )
         .select_from(_deal_join)
         .where(active(activities))
@@ -75,6 +77,7 @@ def _to_read(row: Row[Any], ctx: RequestContext) -> ActivityRead:
         else None,
         created_at=data["created_at"],
         updated_at=data["updated_at"],
+        created_by=users.added_by(data),
     )
 
 
@@ -208,6 +211,7 @@ def create_activity(
         insert(activities).values(
             **stamp_new(
                 ctx,
+                activities,
                 {
                     **values,
                     "kind": "user",
@@ -275,7 +279,7 @@ def update_activity(
         connection.execute(
             update(activities)
             .where(activities.c.id == activity_id, active(activities))
-            .values(**stamp_changed(ctx, values))
+            .values(**stamp_changed(ctx, activities, values))
         )
     return get_activity(connection, ctx, activity_id)
 
@@ -288,7 +292,7 @@ def archive_activity(
     connection.execute(
         update(activities)
         .where(activities.c.id == activity_id, active(activities))
-        .values(**stamp_archived(ctx))
+        .values(**stamp_archived(ctx, activities))
     )
     return ArchiveCounts()
 
@@ -334,6 +338,7 @@ def record_stage_change(
         insert(activities).values(
             **stamp_new(
                 ctx,
+                activities,
                 {
                     "kind": "stage_change",
                     "type": None,

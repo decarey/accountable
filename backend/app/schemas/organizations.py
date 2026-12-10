@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 
-from app.schemas.common import UtcDateTime
+from app.schemas.common import UserRef, UtcDateTime
 
 
 class OrganizationCreate(BaseModel):
@@ -31,3 +31,5 @@ class OrganizationRead(BaseModel):
     open_deal_count: int  # active deals in an open stage (TC1)
     created_at: UtcDateTime
     updated_at: UtcDateTime
+    created_by: UserRef  # AU8
+    updated_by: UserRef

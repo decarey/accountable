@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { TimelinePanel } from '../activities'
 import { ApiError } from '../../api/errors'
+import { AddedBy } from '../../components/AddedBy'
 import { Button } from '../../components/Button'
 import { EmptyState } from '../../components/EmptyState'
 import { ErrorState } from '../../components/ErrorState'
@@ -96,6 +97,14 @@ export function ContactPage({ renderPanels }: { renderPanels?: ContactPanels }) 
               </a>
             ) : null}
           </p>
+          <div className="mt-2">
+            <AddedBy
+              createdBy={contact.created_by}
+              createdAt={contact.created_at}
+              updatedBy={contact.updated_by}
+              updatedAt={contact.updated_at}
+            />
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <Button icon={EditIcon} onClick={() => setEditing(true)}>

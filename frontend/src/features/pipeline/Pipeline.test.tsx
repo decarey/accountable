@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { jsonResponse, renderWithProviders, stubApi } from '../../test/render'
+import { jsonResponse, renderWithProviders, stubApi, whoAdded } from '../../test/render'
 import { type Board, type Card, applyMove, expectedRevenue, idsByStage, nextSibling } from './board'
 import { PipelineScreen } from './PipelineScreen'
 
@@ -22,6 +22,7 @@ function card(id: number, stage: Card['stage'], value = 1_000_000, probability =
     position: id * 1000,
     created_at: '2026-12-01T10:00:00Z',
     updated_at: '2026-12-01T10:00:00Z',
+    ...whoAdded(),
   }
 }
 

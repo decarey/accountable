@@ -3,12 +3,12 @@
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, func, select
+from sqlalchemy import Engine, Table, func, select
 
-from app.context import RequestContext, get_context
+from app.context import RequestContext
 from app.db.scope import stamp_new
 from app.db.tables import organizations
-from app.deps import Ctx, Db
+from app.deps import Ctx, Db, get_context
 from app.errors import Invalid
 from app.main import register_error_handlers
 
@@ -20,7 +20,7 @@ def probe(ctx: RequestContext) -> TestClient:
     small.dependency_overrides[get_context] = lambda: ctx
 
     def insert(db: Db, ctx: RequestContext, name: str) -> None:
-        db.execute(organizations.insert().values(**stamp_new(ctx, {"name": name})))
+        db.execute(organizations.insert().values(**stamp_new(ctx, organizations, {"name": name})))
 
     @small.post("/ok")
     def ok(db: Db, ctx: Ctx) -> dict[str, str]:
@@ -68,7 +68,9 @@ def test_a_crash_part_way_through_rolls_everything_back(probe: TestClient, engin
 
 def test_services_never_commit(connection, ctx: RequestContext, engine: Engine) -> None:
     """Rows written on a connection are invisible to others until the request's transaction ends."""
-    connection.execute(organizations.insert().values(**stamp_new(ctx, {"name": "Pending"})))
+    connection.execute(
+        organizations.insert().values(**stamp_new(ctx, organizations, {"name": "Pending"}))
+    )
     with engine.connect() as other:
         assert other.execute(select(func.count()).select_from(organizations)).scalar_one() == 0
 
@@ -89,11 +91,11 @@ def test_a_failure_part_way_through_an_archive_cascade_changes_nothing(
     real = archive.stamp_archived
     calls = {"count": 0}
 
-    def fails_on_the_second_table(ctx: RequestContext) -> dict:
+    def fails_on_the_second_table(ctx: RequestContext, table: Table) -> dict:
         calls["count"] += 1
         if calls["count"] == 2:
             raise RuntimeError("the disk filled up")
-        return real(ctx)
+        return real(ctx, table)
 
     monkeypatch.setattr(archive, "stamp_archived", fails_on_the_second_table)
     with pytest.raises(RuntimeError):

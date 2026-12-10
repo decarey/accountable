@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 
-from app.schemas.common import RecordId, UtcDateTime
+from app.schemas.common import RecordId, UserRef, UtcDateTime
 
 
 class ContactCreate(BaseModel):
@@ -42,3 +42,5 @@ class ContactRead(BaseModel):
     deal_count: int  # active deals naming this contact as the main contact (A4)
     created_at: UtcDateTime
     updated_at: UtcDateTime
+    created_by: UserRef  # AU8
+    updated_by: UserRef

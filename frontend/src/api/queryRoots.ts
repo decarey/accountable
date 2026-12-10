@@ -12,6 +12,7 @@ export const queryRoots = {
   dashboard: ['dashboard'],
   search: ['search'],
   settings: ['settings'],
+  auth: ['auth'],
 } as const
 
 /**
@@ -22,3 +23,9 @@ export const timelineKey = (kind: 'contact' | 'deal' | 'organization', id: numbe
   [...queryRoots.activities, kind, id] as const
 
 export type QueryRoot = keyof typeof queryRoots
+
+/**
+ * The signed-in person (A22). The sign-in feature fills it; a feature that adds something on the
+ * person's behalf, such as a timeline entry shown before it is saved, reads the name from it.
+ */
+export const meKey = [...queryRoots.auth, 'me'] as const

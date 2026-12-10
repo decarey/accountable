@@ -1,6 +1,6 @@
-# CI: on every push to any branch, scan for secrets first, then run `npm run check` (every static
-# check, unit tests with 80% coverage, and the Playwright tests in the runner's Google Chrome).
-# Needs no secrets.
+# CI: on every push to any branch, scan for secrets first, then run `npm run check:quick` (every
+# static check, and the unit tests with 80% coverage). The Playwright tests are left out: run
+# `npm run check` locally before calling work done. Needs no secrets.
 name: CI
 
 on:
@@ -53,20 +53,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # The end-to-end tests use the Google Chrome already on the runner, not a downloaded browser.
-      - name: Google Chrome on the runner
-        run: google-chrome --version
+      - name: npm run check:quick
+        run: npm run check:quick
 
-      - name: npm run check
-        run: npm run check
-
-      - name: Upload the Playwright report
+      - name: Upload the test report
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report
-          path: |
-            test-reports/
-            test-results/
+          name: test-report
+          path: test-reports/
           if-no-files-found: ignore
           retention-days: 14

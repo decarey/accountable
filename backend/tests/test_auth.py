@@ -3,6 +3,7 @@ A22). Supabase is a stand-in with its keys in memory (see `supabase_keys`), so n
 computer (RUN5)."""
 
 import re
+import time
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -42,6 +43,14 @@ def test_every_route_but_the_open_ones_refuses_without_a_token(
     else:
         assert response.status_code == 401, (method, path)
         assert response.json() == REFUSED
+
+
+@pytest.mark.spec("A17", "AU1")
+def test_the_api_schema_is_not_served(anonymous_client: TestClient, client: TestClient) -> None:
+    assert anonymous_client.get("/api/openapi.json").json() == {
+        "error": {"code": "not_found", "message": "We can't find that.", "fields": {}}
+    }
+    assert client.get("/api/openapi.json").status_code == 404
 
 
 @pytest.mark.spec("A1", "A20")
@@ -114,6 +123,47 @@ def test_a_token_signed_with_an_unpublished_key_is_refused(
         "/api/organizations", headers={"Authorization": f"Bearer {stranger.token()}"}
     )
     assert response.status_code == 401
+
+
+@pytest.mark.spec("AU7")
+def test_a_key_supabase_has_retired_is_refused_once_the_keys_are_fetched_again(
+    anonymous_client: TestClient, supabase_keys: SupabaseKeys, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import jwt
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from jwt.algorithms import ECAlgorithm
+
+    headers = {"Authorization": f"Bearer {supabase_keys.token()}"}
+    assert anonymous_client.get("/api/me", headers=headers).status_code == 200
+    # Supabase publishes a new key in place of the old one, and the hour the key set is kept for
+    # goes by.
+    other = ECAlgorithm.to_jwk(ec.generate_private_key(ec.SECP256R1()).public_key(), as_dict=True)
+    jwks = {"keys": [{**other, "kid": "next-key", "alg": "ES256", "use": "sig"}]}
+    monkeypatch.setattr(jwt.PyJWKClient, "fetch_data", lambda _self: jwks)
+    later = time.monotonic() + 3601
+    monkeypatch.setattr("jwt.jwk_set_cache.time.monotonic", lambda: later)
+    response = anonymous_client.get("/api/me", headers=headers)
+    assert (response.status_code, response.json()) == (401, REFUSED)
+
+
+@pytest.mark.spec("AU3", "AU7", "A17")
+def test_when_the_keys_cannot_be_fetched_the_answer_is_try_again_not_signed_out(
+    anonymous_client: TestClient, supabase_keys: SupabaseKeys, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import jwt
+
+    def unreachable(_self: jwt.PyJWKClient) -> None:
+        raise jwt.PyJWKClientConnectionError("Fail to fetch data from the url")
+
+    monkeypatch.setattr(jwt.PyJWKClient, "fetch_data", unreachable)
+    headers = {"Authorization": f"Bearer {supabase_keys.token()}"}
+    response = anonymous_client.get("/api/me", headers=headers)
+    assert response.status_code == 503
+    assert response.json()["error"] == {
+        "code": "sign_in_unavailable",
+        "message": "We can't check your sign-in just now. Try again in a moment.",
+        "fields": {},
+    }
 
 
 @pytest.mark.spec("AU7")
@@ -243,3 +293,64 @@ def test_me_gives_name_email_and_initials_and_a_first_request_adds_the_person(
     assert me == {"id": 2, "name": "Jo Chen", "email": "jo@example.com", "initials": "JC"}
     with engine.connect() as connection:
         assert connection.execute(select(func.count()).select_from(users)).scalar_one() == 2
+
+
+# ---- A23: a local session carries on (AU3)
+
+
+@pytest.mark.spec("AU3", "AU6")
+def test_a_local_session_outlasts_a_restart_of_the_backend(
+    anonymous_client: TestClient, test_database_url: str
+) -> None:
+    import os
+    import stat
+    from pathlib import Path
+
+    from app import auth
+
+    headers = signed_in(anonymous_client, "sam@example.com")
+    auth._local_secrets.clear()  # what a restart, or a reload in development, forgets
+    assert anonymous_client.get("/api/me", headers=headers).status_code == 200
+    key_file = Path(test_database_url.removeprefix("sqlite:///") + ".session.key")
+    if os.name == "posix":
+        assert stat.S_IMODE(key_file.stat().st_mode) == 0o600
+
+
+@pytest.mark.spec("AU3", "AU6")
+def test_a_damaged_key_file_is_replaced_and_ends_the_old_sessions(
+    anonymous_client: TestClient, test_database_url: str
+) -> None:
+    from pathlib import Path
+
+    from app import auth
+
+    headers = signed_in(anonymous_client, "sam@example.com")
+    Path(test_database_url.removeprefix("sqlite:///") + ".session.key").write_bytes(b"short")
+    auth._local_secrets.clear()
+    assert anonymous_client.get("/api/me", headers=headers).status_code == 401
+
+
+@pytest.mark.spec("A23", "AU3", "AU6")
+def test_renewing_a_local_session_gives_a_later_one_for_the_same_person(
+    anonymous_client: TestClient,
+) -> None:
+    signed_in(anonymous_client, "jo@example.com")  # Jo is known to the app
+    jo = Identity("local:jo", "jo@example.com", "Jo Chen")
+    token, expires = issue_local_token(jo, now=datetime.now(UTC) - timedelta(days=4))
+    headers = {"Authorization": f"Bearer {token}"}
+    renewed = anonymous_client.post("/api/auth/local/renew", headers=headers)
+    assert renewed.status_code == 200
+    renewed_until = datetime.fromisoformat(renewed.json()["expires_at"].replace("Z", "+00:00"))
+    assert renewed_until - expires >= timedelta(days=4) - timedelta(seconds=5)
+    me = anonymous_client.get(
+        "/api/me", headers={"Authorization": f"Bearer {renewed.json()['access_token']}"}
+    )
+    assert me.json()["name"] == "Jo Chen"
+
+
+@pytest.mark.spec("A23", "RUN4")
+def test_there_is_no_local_renewal_against_supabase(
+    anonymous_client: TestClient, supabase_keys: SupabaseKeys
+) -> None:
+    headers = {"Authorization": f"Bearer {supabase_keys.token()}"}
+    assert anonymous_client.post("/api/auth/local/renew", headers=headers).status_code == 404

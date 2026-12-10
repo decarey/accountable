@@ -69,6 +69,15 @@ def database_url() -> str:
     return url
 
 
+def local_session_key_file() -> Path | None:
+    """Where local sign-in keeps the secret it signs sessions with: beside the local database
+    file, so it lasts across restarts (AU6). None for a database with no file."""
+    parsed = make_url(database_url())
+    if parsed.get_backend_name() != "sqlite" or parsed.database in (None, "", ":memory:"):
+        return None
+    return Path(f"{parsed.database}.session.key")
+
+
 def is_postgres(url: str) -> bool:
     return make_url(url).get_backend_name() == "postgresql"
 
@@ -86,4 +95,10 @@ def check_settings() -> None:
     if missing:
         raise SettingsProblem(
             "Accountable can't start without these settings: " + ", ".join(missing) + "."
+        )
+    if not is_postgres(database_url()):
+        # A local file on Render is lost at the next deploy, and the team's work with it.
+        raise SettingsProblem(
+            "DATABASE_URL must be a Postgres address (postgresql://...) when signing in on "
+            "Supabase. Set AUTH_MODE=local to run against a local database."
         )

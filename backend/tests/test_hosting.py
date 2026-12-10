@@ -43,6 +43,19 @@ def test_with_no_settings_at_all_it_names_all_three_and_never_starts(
         pass
 
 
+@pytest.mark.spec("RUN1", "RUN4")
+def test_signing_in_on_supabase_refuses_a_local_database_file(
+    supabase_keys: SupabaseKeys, monkeypatch: pytest.MonkeyPatch, test_database_url: str
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", test_database_url)
+    with pytest.raises(SettingsProblem, match="DATABASE_URL must be a Postgres address"):
+        check_settings()
+    # The server's start refuses before it migrates anything into the file.
+    with pytest.raises(SettingsProblem, match="Postgres"), TestClient(app):
+        pass
+    assert not Path(test_database_url.removeprefix("sqlite:///")).exists()
+
+
 @pytest.mark.spec("RUN4", "AU6")
 def test_local_sign_in_refuses_a_postgres_database(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", "postgresql://someone@db.example/postgres")

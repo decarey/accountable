@@ -42,6 +42,7 @@ def get_context(db: Db, identity: Annotated[Identity, Depends(get_identity)]) ->
 
 
 Ctx = Annotated[RequestContext, Depends(get_context)]
+SignedInIdentity = Annotated[Identity, Depends(get_identity)]
 
 # A record id in the path, or in an optional filter. Out of range reads as "not found" (404) in the
 # path (see main.py) and as a bad value (422) in the query.

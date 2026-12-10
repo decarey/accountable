@@ -253,7 +253,7 @@ Every test names the spec IDs it proves. The tests run with no internet connecti
 | `AU7` | 1 | `test_auth.py`, `client.test.ts` |
 | `AU8` | 1 | `test_who.py`, `AddedBy.test.tsx`, `who.spec.ts` |
 | `R7`, `DB1`, `DB2`, `DB5`, `DB6` | 1 | `test_who.py`, `test_migrations.py`, `test_schema.py`, MCP check |
-| `A17`, `A20`–`A22` | 1 | `test_auth.py`, `test_hosting.py` |
+| `A17`, `A20`–`A23` | 1 (`A23`: review fixes) | `test_auth.py`, `test_hosting.py`, `test_security.py`, `session.test.ts` |
 | `RUN1`, `RUN2`, `RUN4`, `RUN5` | 1 | `test_hosting.py`, `npm start` and `npm run check` by hand |
 | `RUN3` | Deploy | By hand, `trace-manual.json` |
 | `R10` | 2 | `test_text_and_dates.py`, `search.spec.ts`, MCP check |

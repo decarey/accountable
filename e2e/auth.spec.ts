@@ -109,4 +109,29 @@ for (const mode of ['light', 'dark'] as const) {
     await page.keyboard.press('Tab')
     await expect(page.getByRole('button', { name: 'Sign in' })).toBeFocused()
   })
+
+  test(`[AU2] [QB4] the Signing in button keeps the colours of Sign in in ${mode} mode`, async ({
+    page,
+  }) => {
+    await page.addInitScript(
+      (theme) => window.localStorage.setItem('accountable.theme', theme),
+      mode,
+    )
+    await page.route('/api/auth/local', () => undefined) // the sign-in stays under way
+    await page.goto('/')
+    const button = page.getByRole('button', { name: 'Sign in' })
+    await expect(button).toBeVisible()
+    const colours = () =>
+      page.locator('button[type="submit"]').evaluate((element) => {
+        const style = getComputedStyle(element)
+        return [style.color, style.backgroundColor, style.opacity]
+      })
+    const before = await colours()
+    await page.getByLabel('Email').fill(TEAMMATES.sam)
+    await page.getByLabel('Password').fill('accountable')
+    await button.click()
+    await expect(page.getByRole('button', { name: 'Signing in' })).toBeVisible()
+    await page.mouse.move(0, 0) // away from the button, so its hover colour doesn't count
+    await expect.poll(colours).toEqual(before)
+  })
 }

@@ -61,6 +61,32 @@ describe('the local session', () => {
     await expect(localSession().signIn('sam@example.com', 'x')).rejects.toBeInstanceOf(SignInError)
   })
 
+  it('[AU3] [A23] renews a session past its half-life once, however many requests ask', async () => {
+    const soon = new Date(Date.now() + 60 * 60 * 1000).toISOString()
+    window.localStorage.setItem(
+      LOCAL_SESSION_KEY,
+      JSON.stringify({ access_token: 'old', expires_at: soon }),
+    )
+    const calls = stubApi(() => ({ access_token: 'new', expires_at: LATER }))
+    const session = localSession()
+    expect(await Promise.all([session.token(), session.token()])).toEqual(['new', 'new'])
+    expect(calls.map((call) => call.url.pathname)).toEqual(['/api/auth/local/renew'])
+    expect(await localSession().token()).toBe('new') // kept for a reload, with no more renewing
+    expect(calls).toHaveLength(1)
+  })
+
+  it('[AU3] [A23] keeps the current token when a renewal fails, while it still works', async () => {
+    const soon = new Date(Date.now() + 60 * 60 * 1000).toISOString()
+    window.localStorage.setItem(
+      LOCAL_SESSION_KEY,
+      JSON.stringify({ access_token: 'old', expires_at: soon }),
+    )
+    stubApi(() => jsonResponse(503, {}))
+    expect(await localSession().token()).toBe('old')
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    expect(await localSession().token()).toBe('old')
+  })
+
   it('[AU3] hears a sign-out in another tab', () => {
     const changes: boolean[] = []
     const stop = localSession().onChange((signedIn) => changes.push(signedIn))

@@ -23,7 +23,7 @@ from app.config import (
 from app.db.bootstrap import ensure_database
 from app.db.engine import get_engine
 from app.deps import get_context
-from app.errors import Duplicate, Invalid, NotFound, Unauthorized
+from app.errors import Duplicate, Invalid, NotFound, SignInUnavailable, Unauthorized
 from app.routers import (
     activities,
     auth,
@@ -79,7 +79,9 @@ app = FastAPI(
     generate_unique_id_function=_operation_id,
     docs_url="/api/docs" if docs_enabled() else None,
     redoc_url=None,
-    openapi_url="/api/openapi.json",
+    # The schema is served only with the docs page, which needs it. Signed out, it would list every
+    # route. `npm run types` reads `app.openapi()` directly, so it needs no route (A17).
+    openapi_url="/api/openapi.json" if docs_enabled() else None,
     lifespan=lifespan,
 )
 app.include_router(api)
@@ -173,6 +175,12 @@ def register_error_handlers(target: FastAPI) -> None:
     @target.exception_handler(Unauthorized)
     async def handle_unauthorized(_request: Request, error: Unauthorized) -> JSONResponse:
         return error_response(401, "unauthorized", str(error))
+
+    @target.exception_handler(SignInUnavailable)
+    async def handle_sign_in_unavailable(
+        _request: Request, error: SignInUnavailable
+    ) -> JSONResponse:
+        return error_response(503, "sign_in_unavailable", str(error))
 
     @target.exception_handler(Invalid)
     async def handle_invalid(_request: Request, error: Invalid) -> JSONResponse:

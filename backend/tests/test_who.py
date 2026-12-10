@@ -1,6 +1,8 @@
 """Who added a record and who last changed it (R7, AU8, DB5, A4, A8, A14). Two made-up teammates
 sign in for real: Sam adds, Jo changes."""
 
+from datetime import datetime
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, Table, select
@@ -69,6 +71,7 @@ def test_a_new_record_is_added_and_last_changed_by_whoever_added_it(
         record = anonymous_client.get(path, headers=sam).json()
         assert (record["created_by"], record["updated_by"]) == (SAM, SAM), path
         assert record["created_at"].endswith("Z")
+        assert record["changed"] is False, path
 
 
 @pytest.mark.spec("R7", "AU8", "A4")
@@ -85,6 +88,34 @@ def test_an_edit_records_who_changed_it_and_keeps_who_added_it(
     ):
         changed = api.patch(path, json=change, headers=jo).json()
         assert (changed["created_by"], changed["updated_by"]) == (SAM, JO), path
+        assert changed["changed"] is True, path
+
+
+@pytest.mark.spec("AU8", "A4")
+def test_an_edit_in_the_same_second_as_the_add_still_counts_as_a_change(
+    anonymous_client: TestClient,
+    sam: dict[str, str],
+    jo: dict[str, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    api = anonymous_client
+    moments = iter(datetime(2026, 12, 8, 10, 0, 0, tenth * 100_000) for tenth in range(1, 100))
+    monkeypatch.setattr("app.context.utc_now", lambda: next(moments))
+    org = api.post("/api/organizations", json={"name": "Quick Ltd"}, headers=sam).json()["id"]
+    contact = api.post("/api/contacts", json={"name": "Quick Person"}, headers=sam).json()["id"]
+    deal = api.post(
+        "/api/deals",
+        json={"name": "Quick deal", "organization_id": org, "value_cents": 50},
+        headers=sam,
+    ).json()["id"]
+    for path, change in (
+        (f"/api/organizations/{org}", {"industry": "Retail"}),
+        (f"/api/contacts/{contact}", {"job_title": "Buyer"}),
+        (f"/api/deals/{deal}", {"value_cents": 100}),
+    ):
+        changed = api.patch(path, json=change, headers=jo).json()
+        assert changed["created_at"] == changed["updated_at"] == "2026-12-08T10:00:00Z"
+        assert (changed["changed"], changed["updated_by"]) == (True, JO), path
 
 
 @pytest.mark.spec("R7", "A8", "A14", "TL2", "D7")

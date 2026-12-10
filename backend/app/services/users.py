@@ -81,6 +81,11 @@ def changed_by(data: Any) -> UserRef:
     return UserRef(id=data["changed_by_id"], name=data["changed_by_name"])
 
 
+def was_changed(data: Any) -> bool:
+    """AU8: whether anyone has changed the record since it was added, to the microsecond."""
+    return data["updated_at"] != data["created_at"]
+
+
 def ensure_user(connection: Connection, identity: Identity) -> int:
     """AU5: the person's user id, adding them on their first request and keeping their name and
     email in step with their sign-in."""
@@ -153,6 +158,15 @@ def local_sign_in(connection: Connection, email: str, password: str) -> Session:
         raise Unauthorized("That email and password don't match.")
     ensure_user(connection, teammate)
     token, expires = issue_local_token(teammate)
+    return Session(access_token=token, expires_at=expires.replace(tzinfo=None))
+
+
+def renew_local_session(identity: Identity) -> Session:
+    """A23: a fresh session for whoever the current local token names, so a local session carries
+    on while someone works (AU3). Only in local mode."""
+    if auth_mode() != "local":
+        raise NotFound("page")
+    token, expires = issue_local_token(identity)
     return Session(access_token=token, expires_at=expires.replace(tzinfo=None))
 
 

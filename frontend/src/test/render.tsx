@@ -68,7 +68,8 @@ export function jsonResponse(status: number, body: unknown): Response {
 export const SAMPLE_DATA_USER = { id: 1, name: 'Sample data' }
 export const SAM = { id: 2, name: 'Sam Patel' }
 
-/** `created_by` and `updated_by` for a stub record: Sample data unless a test says otherwise. */
+/** `created_by`, `updated_by` and `changed` for a stub record: Sample data unless a test says
+ * otherwise, and changed when someone else changed it. */
 export function whoAdded(createdBy = SAMPLE_DATA_USER, updatedBy = createdBy) {
-  return { created_by: createdBy, updated_by: updatedBy }
+  return { created_by: createdBy, updated_by: updatedBy, changed: updatedBy !== createdBy }
 }

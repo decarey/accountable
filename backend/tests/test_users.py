@@ -115,8 +115,12 @@ def test_a_local_start_adds_the_teammates_and_a_supabase_start_does_not(
     from app.db.engine import dispose_engines, get_engine
 
     monkeypatch.setenv("DATABASE_URL", test_database_url)
-    with TestClient(app):  # started as Render starts it: against Supabase
-        pass
+    # The shared database is Postgres, which the start insists on (RUN4). This file stands in for
+    # it, so that one check is set aside here.
+    with monkeypatch.context() as start:
+        start.setattr("app.main.check_settings", lambda: None)
+        with TestClient(app):  # started as Render starts it: against Supabase
+            pass
     with get_engine().connect() as connection:
         assert [row[3] for row in people(connection)] == ["Sample data"]
     dispose_engines()

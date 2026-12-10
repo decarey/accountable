@@ -1,8 +1,8 @@
-"""Sign-in routes (A20 to A22). The config and local sign-in are open; /me needs a session."""
+"""Sign-in routes (A20 to A23). The config and local sign-in are open; the rest need a session."""
 
 from fastapi import APIRouter
 
-from app.deps import Ctx, Db
+from app.deps import Ctx, Db, SignedInIdentity
 from app.schemas.auth import AuthConfig, LocalSignIn, Me, Session
 from app.services import users as service
 
@@ -23,3 +23,8 @@ def sign_in_locally(db: Db, data: LocalSignIn) -> Session:
 @router.get("/me")
 def get_me(db: Db, ctx: Ctx) -> Me:
     return service.me(db, ctx.user_id)
+
+
+@router.post("/auth/local/renew")
+def renew_local_session(identity: SignedInIdentity) -> Session:
+    return service.renew_local_session(identity)

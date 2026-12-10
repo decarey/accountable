@@ -36,3 +36,10 @@ class Unauthorized(DomainError):
 
     def __init__(self, message: str = "Sign in to continue.") -> None:
         super().__init__(message)
+
+
+class SignInUnavailable(DomainError):
+    """The sign-in service's keys can't be fetched just now, so a token can't be checked (AU7)."""
+
+    def __init__(self) -> None:
+        super().__init__("We can't check your sign-in just now. Try again in a moment.")

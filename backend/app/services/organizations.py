@@ -73,7 +73,12 @@ def _select_read() -> Select:  # pyright: ignore[reportMissingTypeArgument]
 def _to_read(row: Row[Any]) -> OrganizationRead:
     data = row._mapping
     return OrganizationRead.model_validate(
-        {**data, "created_by": users.added_by(data), "updated_by": users.changed_by(data)}
+        {
+            **data,
+            "created_by": users.added_by(data),
+            "updated_by": users.changed_by(data),
+            "changed": users.was_changed(data),
+        }
     )
 
 
@@ -215,11 +220,14 @@ def create_organization(
     values = _clean(data.model_dump())
     _refuse_duplicate_name(connection, values["name"])
     try:
-        result = connection.execute(
-            insert(organizations).values(**stamp_new(ctx, organizations, values))
-        )
+        # Two saves at once: the unique index catches what the check above could not. The insert
+        # runs in a savepoint, so after it fails the transaction can still look up the winner
+        # (Postgres refuses anything else in a transaction where a statement failed).
+        with connection.begin_nested():
+            result = connection.execute(
+                insert(organizations).values(**stamp_new(ctx, organizations, values))
+            )
     except IntegrityError:
-        # Two saves at once: the unique index caught what the check above could not.
         _refuse_duplicate_name(connection, values["name"])
         raise
     if result.inserted_primary_key is None:  # pragma: no cover - SQLAlchemy always sets it here
@@ -240,13 +248,15 @@ def update_organization(
         _refuse_duplicate_name(connection, values["name"], ignoring_id=organization_id)
     if values:
         try:
-            connection.execute(
-                update(organizations)
-                .where(organizations.c.id == organization_id, active(organizations))
-                .values(**stamp_changed(ctx, organizations, values))
-            )
+            # Two renames at once: the unique index catches what the check above could not
+            # (AMB-88). In a savepoint, as in create_organization.
+            with connection.begin_nested():
+                connection.execute(
+                    update(organizations)
+                    .where(organizations.c.id == organization_id, active(organizations))
+                    .values(**stamp_changed(ctx, organizations, values))
+                )
         except IntegrityError:
-            # Two renames at once: the unique index caught what the check above could not (AMB-88).
             if "name" in values:
                 _refuse_duplicate_name(connection, values["name"], ignoring_id=organization_id)
             raise

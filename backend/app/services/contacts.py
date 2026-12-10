@@ -106,6 +106,7 @@ def _to_read(row: Row[Any]) -> ContactRead:
         updated_at=data["updated_at"],
         created_by=users.added_by(data),
         updated_by=users.changed_by(data),
+        changed=users.was_changed(data),
     )
 
 
@@ -270,9 +271,12 @@ def create_contact(connection: Connection, ctx: RequestContext, data: ContactCre
     _check_organization(connection, values["organization_id"])
     _refuse_duplicate_email(connection, values["email"])
     try:
-        result = connection.execute(insert(contacts).values(**stamp_new(ctx, contacts, values)))
+        # Two saves at once: the unique index catches what the check above could not. The insert
+        # runs in a savepoint, so after it fails the transaction can still look up the winner
+        # (Postgres refuses anything else in a transaction where a statement failed).
+        with connection.begin_nested():
+            result = connection.execute(insert(contacts).values(**stamp_new(ctx, contacts, values)))
     except IntegrityError:
-        # Two saves at once: the unique index caught what the check above could not.
         _refuse_duplicate_email(connection, values["email"])
         raise
     if result.inserted_primary_key is None:  # pragma: no cover - SQLAlchemy always sets it here
@@ -293,13 +297,15 @@ def update_contact(
         _refuse_duplicate_email(connection, values["email"], ignoring_id=contact_id)
     if values:
         try:
-            connection.execute(
-                update(contacts)
-                .where(contacts.c.id == contact_id, active(contacts))
-                .values(**stamp_changed(ctx, contacts, values))
-            )
+            # Two edits at once: the unique index catches what the check above could not
+            # (AMB-88). In a savepoint, as in create_contact.
+            with connection.begin_nested():
+                connection.execute(
+                    update(contacts)
+                    .where(contacts.c.id == contact_id, active(contacts))
+                    .values(**stamp_changed(ctx, contacts, values))
+                )
         except IntegrityError:
-            # Two edits at once: the unique index caught what the check above could not (AMB-88).
             if "email" in values:
                 _refuse_duplicate_email(connection, values["email"], ignoring_id=contact_id)
             raise

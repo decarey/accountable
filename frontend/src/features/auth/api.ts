@@ -16,11 +16,10 @@ export function useAuthConfig() {
 }
 
 /** A22: the signed-in person, for the user menu. */
-export function useMe(enabled: boolean) {
+export function useMe() {
   return useQuery({
     queryKey: authKeys.me,
     queryFn: ({ signal }) => apiFetch<Me>('/me', { signal }),
-    enabled,
     staleTime: Infinity,
   })
 }

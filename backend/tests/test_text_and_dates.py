@@ -4,11 +4,14 @@ edits, and file permissions."""
 import os
 import stat
 import threading
+from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import Connection, Engine, event
+from sqlalchemy.engine import ExceptionContext
 
 from app.db.engine import get_engine, restrict_to_owner
 from app.seed import backup_sqlite
@@ -87,6 +90,17 @@ def test_names_sort_ignoring_case_and_accents_do_not_sort_after_z(
         "alpha two",
         "Alpha",
     ]
+
+
+@pytest.mark.spec("R10", "T2")
+def test_a_mark_postgres_keeps_orders_names_the_same_way_here(
+    client: TestClient, make: Factory
+) -> None:
+    # Hebrew sheva (U+05B0) sorts before the letter resh. Made first, the name without it has the
+    # lower id, so a sort that set the mark aside would tie the two and put it first.
+    make.org("בר")
+    make.org("בְר")
+    assert names(client, ORGS, sort="name", order="asc") == ["בְר", "בר"]
 
 
 # ---- I7: control characters and names with nothing visible
@@ -323,6 +337,87 @@ def test_simultaneous_email_edits_leave_one_winner_and_only_409s(
     assert sorted(codes) == [200] + [409] * (len(ids) - 1), codes
 
 
+@pytest.fixture
+def failed_statements_spoil_the_transaction(engine: Engine) -> Iterator[None]:
+    """Make SQLite act as Postgres does after a statement fails: nothing more runs in that
+    transaction until it, or a savepoint inside it, is rolled back."""
+    spoiled: set[int] = set()
+
+    def failed(context: ExceptionContext) -> None:
+        if context.connection is not None:
+            spoiled.add(id(context.connection))
+
+    def before_statement(connection: Connection, *_args: object) -> None:
+        if id(connection) in spoiled:
+            raise RuntimeError("current transaction is aborted")
+
+    def rolled_back(connection: Connection, *_args: object) -> None:
+        spoiled.discard(id(connection))
+
+    listeners = [
+        ("handle_error", failed),
+        ("before_cursor_execute", before_statement),
+        ("rollback_savepoint", rolled_back),
+        ("rollback", rolled_back),
+    ]
+    for name, listener in listeners:
+        event.listen(engine, name, listener)
+    yield
+    for name, listener in listeners:
+        event.remove(engine, name, listener)
+
+
+def _miss_the_first_check(monkeypatch: pytest.MonkeyPatch, module: object, check: str) -> None:
+    """The other save lands between this one's duplicate check and its write."""
+    real = getattr(module, check)
+    calls = {"count": 0}
+
+    def late(*args: object, **kwargs: object) -> None:
+        calls["count"] += 1
+        if calls["count"] > 1:
+            real(*args, **kwargs)
+
+    monkeypatch.setattr(module, check, late)
+
+
+@pytest.mark.spec("F-GEN2", "F-ORG1", "A17")
+@pytest.mark.parametrize("how", ["create", "rename"])
+@pytest.mark.usefixtures("failed_statements_spoil_the_transaction")
+def test_the_losing_organization_save_gets_409_with_the_winners_id_on_postgres(
+    client: TestClient, make: Factory, monkeypatch: pytest.MonkeyPatch, how: str
+) -> None:
+    from app.services import organizations
+
+    winner = make.org("Acme")
+    other = make.org("Other")
+    _miss_the_first_check(monkeypatch, organizations, "_refuse_duplicate_name")
+    if how == "create":
+        response = client.post(ORGS, json={"name": "acme"})
+    else:
+        response = client.patch(f"{ORGS}/{other}", json={"name": "acme"})
+    assert response.status_code == 409
+    assert response.json()["error"]["existing_id"] == winner
+
+
+@pytest.mark.spec("F-GEN2", "F-CON2", "A17")
+@pytest.mark.parametrize("how", ["create", "edit"])
+@pytest.mark.usefixtures("failed_statements_spoil_the_transaction")
+def test_the_losing_contact_save_gets_409_with_the_winners_id_on_postgres(
+    client: TestClient, make: Factory, monkeypatch: pytest.MonkeyPatch, how: str
+) -> None:
+    from app.services import contacts
+
+    winner = make.contact("Jo", email="jo@example.com")
+    other = make.contact("Al", email="al@example.com")
+    _miss_the_first_check(monkeypatch, contacts, "_refuse_duplicate_email")
+    if how == "create":
+        response = client.post(CONTACTS, json={"name": "Jo Two", "email": "JO@example.com"})
+    else:
+        response = client.patch(f"{CONTACTS}/{other}", json={"email": "JO@example.com"})
+    assert response.status_code == 409
+    assert response.json()["error"]["existing_id"] == winner
+
+
 # ---- I5: the database and its backups are private
 
 
@@ -394,7 +489,20 @@ def test_old_backup_copies_beside_the_database_are_tightened_too(tmp_path: Path)
 # R10 on Postgres. The tests have no Postgres, so they check the SQL each function compiles to, and
 # that the rule that SQL applies gives the Python answers for names in several alphabets. The same
 # names are run through the real database by hand at Test (see the plan's Proof).
-PARITY_NAMES = ["École", "ÉCOLE", "école", "Ωmega", "straße", "İstanbul", "Ærø", "Zoë", "Nguyễn"]
+PARITY_NAMES = [
+    "École",
+    "ÉCOLE",
+    "école",
+    "Ωmega",
+    "straße",
+    "İstanbul",
+    "Ærø",
+    "Zoë",
+    "Nguyễn",
+    "בְּרִית",  # Hebrew vowel points, which Postgres keeps
+    "مُحَمَّد",  # Arabic vowel marks
+    "हिन्दी",  # Devanagari signs
+]
 
 
 def _postgres_sql(expression) -> str:

@@ -130,6 +130,19 @@ Built, waiting for the hand checks and Deploy. See `docs/changes/multi-user/`: s
   - `npm start` against Supabase (step 1.4), with the read-only Supabase MCP checks: row-level security, the users, the sequences, `alembic_version` at 0002, and the `fold` and `sort_key` names. Also check that the publishable key can't read a table.
   - `npm run check` with `.env` present and with it renamed away.
   - Then Deploy, and Render (`RUN3`).
+- Independent review fixes (`docs/INDEPENDENT_REVIEW.md`, the eleven Important findings), each with a test that fails without the fix:
+  1. Supabase's signing keys are no longer cached per key without a time limit, so a retired key stops working once the key set is fetched again (within the hour).
+  2. When Supabase's keys can't be fetched, the API answers 503 `sign_in_unavailable` rather than 401, so nobody is signed out by an outage.
+  3. Started the Render way, the app refuses a `DATABASE_URL` that isn't Postgres, before migrating.
+  4. `/api/openapi.json` is served only with `API_DOCS=1`. `npm run types` reads `app.openapi()` directly.
+  5. If `/api/me` fails, the gate shows "Couldn't reach Accountable." with Try again instead of a blank page.
+  6. Organization and contact writes run in a savepoint, so the losing save of two at once gets its 409 with the winner's id on Postgres too. The test makes SQLite refuse statements after a failure, as Postgres does.
+  7. Record reads carry `changed`, worked out on the server to the microsecond, and "Last changed by" uses it, so an edit in the same second as the add still shows.
+  8. SQLite's sort key sets aside the same fixed set of accent marks as the Postgres expression, so both order names alike (Hebrew, Arabic and Devanagari marks now count on both).
+  9. "Signing in" is no longer a faded disabled button: it keeps Sign in's colours (6.4:1) and uses `aria-disabled`.
+  10. Each session keeps its records in its own query cache, which sign-out empties (queries and changes) and drops, so a move still under way can't write into the next session.
+  11. Local sessions last a week and renew once half has gone (`A23`, `POST /api/auth/local/renew`). The signing secret is kept in `<database>.session.key`, owner-only and git-ignored, so a backend restart signs nobody out.
+  - Proof: `npm run check` passes: gitleaks, the static checks, 491 pytest, 372 Vitest and 142 Playwright tests, and all 154 spec IDs covered. Not yet seen against a real Postgres or Supabase: findings 2, 6 and 8 are proved by stand-ins (a fake key service, SQLite made to fail like Postgres, and the Python form of the Postgres rule).
 
 ## Dark mode (branch `dark-mode`)
 

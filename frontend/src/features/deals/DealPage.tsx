@@ -105,6 +105,7 @@ export function DealPage() {
               createdAt={deal.created_at}
               updatedBy={deal.updated_by}
               updatedAt={deal.updated_at}
+              changed={deal.changed}
             />
           </div>
         </div>

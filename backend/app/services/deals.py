@@ -127,6 +127,7 @@ def _to_read(row: Row[Any]) -> DealRead:
         updated_at=data["updated_at"],
         created_by=users.added_by(data),
         updated_by=users.changed_by(data),
+        changed=users.was_changed(data),
     )
 
 

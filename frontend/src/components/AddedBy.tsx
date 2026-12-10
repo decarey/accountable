@@ -7,6 +7,8 @@ export type AddedByProps = {
   createdAt: string
   updatedBy: Person
   updatedAt: string
+  /** From the server, which compares the times more finely than the second they are sent in. */
+  changed: boolean
 }
 
 function On({ timestamp }: { timestamp: string }) {
@@ -21,8 +23,7 @@ function On({ timestamp }: { timestamp: string }) {
  * AU8: under a record's header, in quiet text, who added it and when, and who last changed it once
  * anyone has. The time of each is the hover text.
  */
-export function AddedBy({ createdBy, createdAt, updatedBy, updatedAt }: AddedByProps) {
-  const changed = updatedAt !== createdAt
+export function AddedBy({ createdBy, createdAt, updatedBy, updatedAt, changed }: AddedByProps) {
   return (
     <p className="text-[0.85rem] text-ink-soft">
       Added by {createdBy.name} on <On timestamp={createdAt} />

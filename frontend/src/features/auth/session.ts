@@ -63,9 +63,30 @@ function problemFor(status: number): SignInProblem {
   return 'unreachable'
 }
 
+/** A local session lasts a week (AU6). Once half of it has gone, the next request renews it, so
+ * it carries on while someone works (AU3, A23). */
+export const LOCAL_RENEW_WITHIN_MS = 3.5 * 24 * 60 * 60 * 1000
+
+async function renewLocal(current: StoredSession): Promise<StoredSession> {
+  try {
+    // Not apiFetch: it asks this session for its token, which is what is being renewed.
+    const response = await fetch('/api/auth/local/renew', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${current.access_token}` },
+    })
+    if (!response.ok) return current
+    const renewed = (await response.json()) as StoredSession
+    window.localStorage.setItem(LOCAL_SESSION_KEY, JSON.stringify(renewed))
+    return renewed
+  } catch {
+    return current // the token still works until it expires; the next request tries again
+  }
+}
+
 export function localSession(): Session {
   const listeners = new Set<(signedIn: boolean) => void>()
   const tell = (signedIn: boolean) => listeners.forEach((listener) => listener(signedIn))
+  let renewing: Promise<StoredSession> | null = null
   return {
     async signIn(email, password) {
       let response: Response
@@ -91,7 +112,12 @@ export function localSession(): Session {
     async token() {
       const stored = readStored()
       if (!stored || Date.parse(stored.expires_at) <= Date.now()) return null
-      return stored.access_token
+      if (Date.parse(stored.expires_at) - Date.now() > LOCAL_RENEW_WITHIN_MS) {
+        return stored.access_token
+      }
+      // Requests made at once share one renewal.
+      renewing ??= renewLocal(stored).finally(() => (renewing = null))
+      return (await renewing).access_token
     },
     onChange(listener) {
       listeners.add(listener)

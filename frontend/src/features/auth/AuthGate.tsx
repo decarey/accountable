@@ -1,4 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
 import {
   createContext,
   type ReactNode,
@@ -12,7 +12,6 @@ import {
 import { setTokenSource } from '../../api/client'
 import { ErrorState } from '../../components/ErrorState'
 import { type AuthConfig, type Me, useAuthConfig, useMe } from './api'
-import { authKeys } from './keys'
 import { localSession, type Session, supabaseSession } from './session'
 import { type SignedOutNote, SignInScreen } from './SignInScreen'
 
@@ -39,7 +38,10 @@ function sessionFor(config: AuthConfig): Session {
   return localSession()
 }
 
-type State = { status: 'checking' | 'signed-out' | 'signed-in'; note: SignedOutNote }
+type State =
+  | { status: 'checking' }
+  | { status: 'signed-out'; note: SignedOutNote }
+  | { status: 'signed-in'; records: QueryClient }
 
 /**
  * AU1: signed out, the sign-in screen stands in for the whole app at the same address, so signing
@@ -49,34 +51,43 @@ type State = { status: 'checking' | 'signed-out' | 'signed-in'; note: SignedOutN
 export function AuthGate({ children }: { children: ReactNode }) {
   const config = useAuthConfig()
   if (config.isError) {
-    return (
-      <main className="grid min-h-screen place-items-center bg-page p-6">
-        <ErrorState message="Couldn't reach Accountable." onRetry={() => void config.refetch()} />
-      </main>
-    )
+    return <Unreachable onRetry={() => void config.refetch()} />
   }
   if (!config.data) return null
   return <Gate config={config.data}>{children}</Gate>
 }
 
+function Unreachable({ onRetry }: { onRetry: () => void }) {
+  return (
+    <main className="grid min-h-screen place-items-center bg-page p-6">
+      <ErrorState message="Couldn't reach Accountable." onRetry={onRetry} />
+    </main>
+  )
+}
+
 function Gate({ config, children }: { config: AuthConfig; children: ReactNode }) {
-  const queryClient = useQueryClient()
+  const outer = useQueryClient()
   const session = useMemo(() => sessionFor(config), [config])
-  const [state, setState] = useState<State>({ status: 'checking', note: null })
+  const [state, setState] = useState<State>({ status: 'checking' })
 
   const signingOut = useRef(false)
+  // Each session keeps its records in a cache of its own (AU4). The outer one holds only how to
+  // sign in. Ending the session empties this one, queries and changes alike, and drops it, so a
+  // change still under way at sign-out can only write into the dropped cache.
+  const records = useRef<QueryClient | null>(null)
 
-  const endSession = useCallback(
-    (note: SignedOutNote) => {
-      // Every record this browser holds goes, and only how to sign in stays.
-      const [root, name] = authKeys.config
-      queryClient.removeQueries({
-        predicate: ({ queryKey }) => queryKey[0] !== root || queryKey[1] !== name,
-      })
-      setState((now) => (now.status === 'signed-out' ? now : { status: 'signed-out', note }))
-    },
-    [queryClient],
-  )
+  const startSession = useCallback(() => {
+    if (!records.current) {
+      records.current = new QueryClient({ defaultOptions: outer.getDefaultOptions() })
+    }
+    setState({ status: 'signed-in', records: records.current })
+  }, [outer])
+
+  const endSession = useCallback((note: SignedOutNote) => {
+    records.current?.clear()
+    records.current = null
+    setState((now) => (now.status === 'signed-out' ? now : { status: 'signed-out', note }))
+  }, [])
 
   useEffect(() => {
     let current = true
@@ -91,11 +102,13 @@ function Gate({ config, children }: { config: AuthConfig; children: ReactNode })
     }
     setTokenSource({ token: session.token, onRefused: refused })
     void session.token().then((token) => {
-      if (current) setState({ status: token ? 'signed-in' : 'signed-out', note: null })
+      if (!current) return
+      if (token) startSession()
+      else setState({ status: 'signed-out', note: null })
     })
     // A session that starts or ends in another tab, or can't be renewed (AU3).
     const unsubscribe = session.onChange((signedIn) => {
-      if (signedIn) setState({ status: 'signed-in', note: null })
+      if (signedIn) startSession()
       else if (!signingOut.current) endSession('ended')
     })
     return () => {
@@ -103,9 +116,7 @@ function Gate({ config, children }: { config: AuthConfig; children: ReactNode })
       unsubscribe()
       setTokenSource(null)
     }
-  }, [session, endSession])
-
-  const me = useMe(state.status === 'signed-in')
+  }, [session, startSession, endSession])
 
   const signOut = useCallback(() => {
     signingOut.current = true
@@ -122,11 +133,22 @@ function Gate({ config, children }: { config: AuthConfig; children: ReactNode })
         note={state.note}
         onSignIn={async (email, password) => {
           await session.signIn(email, password)
-          setState({ status: 'signed-in', note: null })
+          startSession()
         }}
       />
     )
   }
+  return (
+    <QueryClientProvider client={state.records}>
+      <SignedInApp signOut={signOut}>{children}</SignedInApp>
+    </QueryClientProvider>
+  )
+}
+
+/** Loads who is signed in, then shows the app. If that fails, says so with a retry (R8). */
+function SignedInApp({ signOut, children }: { signOut: () => void; children: ReactNode }) {
+  const me = useMe()
+  if (me.isError) return <Unreachable onRetry={() => void me.refetch()} />
   if (!me.data) return null
   return <SignedInProvider value={{ me: me.data, signOut }}>{children}</SignedInProvider>
 }

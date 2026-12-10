@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -13,31 +13,47 @@ const LATER = '2999-01-01T00:00:00Z'
 type Answers = {
   signIn?: () => unknown
   organizations?: () => unknown
+  me?: () => unknown
+  board?: () => unknown
+  move?: () => unknown
 }
 
 function serve(answers: Answers = {}) {
-  return stubApi(({ url }) => {
-    if (url.pathname === '/api/auth/config') return { mode: 'local' }
-    if (url.pathname === '/api/auth/local') {
-      return answers.signIn?.() ?? { access_token: 'tok', expires_at: LATER }
-    }
-    if (url.pathname === '/api/me') return ME
-    if (url.pathname === '/api/organizations') return answers.organizations?.() ?? { items: [] }
-    return jsonResponse(404, {})
-  })
+  const routes: Record<string, () => unknown> = {
+    '/api/auth/config': () => ({ mode: 'local' }),
+    '/api/auth/local': answers.signIn ?? (() => ({ access_token: 'tok', expires_at: LATER })),
+    '/api/me': answers.me ?? (() => ME),
+    '/api/organizations': answers.organizations ?? (() => ({ items: [] })),
+    '/api/pipeline': answers.board ?? (() => 'Board from the server'),
+    '/api/move': answers.move ?? (() => 'Board after the move'),
+  }
+  return stubApi(({ url }) => routes[url.pathname]?.() ?? jsonResponse(404, {}))
 }
 
-/** Stands in for the app: who is signed in, a request of its own, and Sign out. */
+/** Stands in for the app: who is signed in, a request of its own, a move on the board that
+ * writes its answer into the cache, and Sign out. */
 function TheApp() {
   const { me, signOut } = useSignedIn()
+  const queryClient = useQueryClient()
   const organizations = useQuery({
     queryKey: ['organizations'],
     queryFn: () => apiFetch<{ items: unknown[] }>('/organizations'),
   })
+  const board = useQuery({ queryKey: ['board'], queryFn: () => apiFetch<string>('/pipeline') })
+  const move = useMutation({
+    mutationFn: () => apiFetch<string>('/move', { method: 'POST' }),
+    onSuccess: (moved) => queryClient.setQueryData(['board'], moved),
+  })
+  const moving = useIsMutating()
   return (
     <div>
       <p>Signed in as {me.name}</p>
       <p>{organizations.isSuccess ? 'Organizations loaded' : 'Loading organizations'}</p>
+      <p>Board: {board.data ?? 'loading'}</p>
+      <p>Moves under way: {moving}</p>
+      <button type="button" onClick={() => move.mutate()}>
+        Move
+      </button>
       <button type="button" onClick={signOut}>
         Sign out
       </button>
@@ -137,7 +153,8 @@ describe('signing in', () => {
     const user = await fillIn('sam@example.com', 'accountable')
     await user.keyboard('{Enter}')
     const button = await screen.findByRole('button', { name: 'Signing in' })
-    expect(button).toBeDisabled()
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    expect(button).toBeEnabled() // not faded like a disabled button (QB4)
     await user.keyboard('{Enter}')
     expect(calls.filter((call) => call.url.pathname === '/api/auth/local')).toHaveLength(1)
     answer({ access_token: 'tok', expires_at: LATER })
@@ -185,5 +202,55 @@ describe('when a session ends', () => {
     await screen.findByText('Organizations loaded')
     const after = calls.filter((call) => call.url.pathname === '/api/organizations').length
     expect(after).toBe(before + 1)
+  })
+
+  it('[AU4] a move still under way at sign-out leaves nothing for the next session', async () => {
+    let finishMove: (value: unknown) => void = () => undefined
+    let boardAnswers = 0
+    let answered = false
+    serve({
+      move: () => new Promise((resolve) => (finishMove = resolve)).finally(() => (answered = true)),
+      // The next session's board never arrives, so anything it shows came from a cache.
+      board: () => (++boardAnswers === 1 ? 'Board from the server' : new Promise(() => {})),
+    })
+    renderGate()
+    const user = userEvent.setup()
+    await screen.findByText('Board: Board from the server')
+    await user.click(screen.getByRole('button', { name: 'Move' }))
+    expect(await screen.findByText('Moves under way: 1')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    await screen.findByText("You've signed out.")
+
+    await fillIn('sam@example.com', 'accountable')
+    await user.keyboard('{Enter}')
+    expect(await screen.findByText('Signed in as Sam Patel')).toBeVisible()
+    expect(screen.getByText('Moves under way: 0')).toBeVisible()
+    // The old session's move settles now, and writes only into the old session's cache.
+    finishMove('Board after the move')
+    await waitFor(() => expect(answered).toBe(true))
+    expect(screen.getByText('Board: loading')).toBeVisible()
+  })
+})
+
+describe('when who is signed in does not load', () => {
+  beforeEach(() =>
+    window.localStorage.setItem(
+      LOCAL_SESSION_KEY,
+      JSON.stringify({ access_token: 'tok', expires_at: LATER }),
+    ),
+  )
+  afterEach(() => {
+    window.localStorage.clear()
+    vi.unstubAllGlobals()
+  })
+
+  it('[AU1] [R8] says so with Try again, which loads the app once it answers', async () => {
+    let failing = true
+    serve({ me: () => (failing ? jsonResponse(500, {}) : ME) })
+    renderGate()
+    expect(await screen.findByText("Couldn't reach Accountable.")).toBeVisible()
+    failing = false
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Signed in as Sam Patel')).toBeVisible()
   })
 })

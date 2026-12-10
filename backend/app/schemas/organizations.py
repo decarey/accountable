@@ -32,4 +32,7 @@ class OrganizationRead(BaseModel):
     created_at: UtcDateTime
     updated_at: UtcDateTime
     created_by: UserRef  # AU8
+    # AU8: changed by anyone since it was added. The timestamps are sent to the second, so two
+    # within one second can't tell this.
+    changed: bool
     updated_by: UserRef

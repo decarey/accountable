@@ -94,6 +94,7 @@ export function OrganizationPage({ renderPanels }: { renderPanels?: Organization
               createdAt={organization.created_at}
               updatedBy={organization.updated_by}
               updatedAt={organization.updated_at}
+              changed={organization.changed}
             />
           </div>
         </div>

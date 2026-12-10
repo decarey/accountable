@@ -61,8 +61,10 @@ def test_every_response_carries_the_security_headers(client: TestClient) -> None
 def test_the_interactive_docs_page_is_off_by_default(client: TestClient) -> None:
     assert client.get("/api/docs").status_code == 404
     assert client.get("/api/redoc").status_code == 404
-    schema = client.get("/api/openapi.json")  # still there: the types are made from it
-    assert schema.status_code == 200 and schema.json()["info"]["title"] == "Accountable"
+    assert client.get("/api/openapi.json").status_code == 404  # the types use app.openapi()
+    from app.main import app
+
+    assert app.openapi()["info"]["title"] == "Accountable"
 
 
 def test_the_docs_page_can_be_switched_on_and_is_then_the_only_page_without_a_policy(

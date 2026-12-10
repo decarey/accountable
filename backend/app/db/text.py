@@ -8,6 +8,7 @@ collation, which knows every alphabet, and `sort_key()` decomposes the letters a
 combining marks as the Python version, then compares code points, as SQLite does.
 """
 
+import re
 import unicodedata
 
 from sqlalchemy import String
@@ -52,9 +53,12 @@ def _sort_key_default(element: sort_key, compiler, **kw) -> str:  # pyright: ign
     return f"lower({compiler.process(element.clauses, **kw)})"
 
 
-# The blocks of combining marks `unicodedata.combining` sets aside in Latin, Greek and Cyrillic
-# names: diacritics, their extensions and supplement, those for symbols, and half marks.
+# The combining marks a sort sets aside, on both databases (R10): the accents of Latin, Greek and
+# Cyrillic names, their extensions and supplement, those for symbols, and half marks. Marks in
+# other scripts (Hebrew vowel points, for one) are kept, because Postgres has no test for "any
+# combining mark" and the two databases must order names the same way.
 _COMBINING_MARKS = "[\u0300-\u036f\u1ab0-\u1aff\u1dc0-\u1dff\u20d0-\u20ff\ufe20-\ufe2f]"
+_COMBINING_MARK = re.compile(_COMBINING_MARKS)
 
 
 @compiles(sort_key, "postgresql")
@@ -86,8 +90,7 @@ def _unicode_sort_key(value: object) -> str | None:
     text = str(value).lower()
     if text.isascii():
         return text  # nothing to decompose or set aside, and most names are plain ASCII (QB1)
-    decomposed = unicodedata.normalize("NFKD", text)
-    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+    return _COMBINING_MARK.sub("", unicodedata.normalize("NFKD", text))
 
 
 def register_sqlite_functions(dbapi_connection) -> None:

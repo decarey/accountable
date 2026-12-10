@@ -105,7 +105,9 @@ export function SignInScreen({
               {problems.form}
             </p>
           ) : null}
-          <Button type="submit" variant="primary" disabled={busy} className="mt-1 w-full">
+          {/* Not `disabled` while signing in: that fades the label below the contrast it needs
+              (QB4). `submit` already refuses a second sign-in while one is under way. */}
+          <Button type="submit" variant="primary" aria-disabled={busy} className="mt-1 w-full">
             {busy ? 'Signing in' : 'Sign in'}
           </Button>
         </form>

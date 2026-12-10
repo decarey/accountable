@@ -103,6 +103,7 @@ export function ContactPage({ renderPanels }: { renderPanels?: ContactPanels }) 
               createdAt={contact.created_at}
               updatedBy={contact.updated_by}
               updatedAt={contact.updated_at}
+              changed={contact.changed}
             />
           </div>
         </div>

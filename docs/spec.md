@@ -100,7 +100,7 @@ Each of them records who added it and who last changed it: **users**, the people
 | Pipeline | [specs/pipeline.md](specs/pipeline.md) | The board, moving cards, Won and Lost, a deal's life through the stages | `P1` to `P8` |
 | Search | [specs/search.md](specs/search.md) | The search box in the top bar and its results | `GS1` to `GS3` |
 | Sign-in and users | [specs/sign-in.md](specs/sign-in.md) | The sign-in screen, sessions, signing out, people, local sign-in, the token check, who added a record | `AU1` to `AU8` |
-| API | [specs/api.md](specs/api.md) | The API contract: sign-in, errors, limits, headers, every route, card positions | `A1` to `A22` |
+| API | [specs/api.md](specs/api.md) | The API contract: sign-in, errors, limits, headers, every route, card positions | `A1` to `A23` |
 | Data | [specs/data.md](specs/data.md) | Tables, columns and indexes, users, row-level security, storage and start-up, sample data, the reset command | `DB1` to `DB6`, `SD1`, `SD2`, `RS1` |
 | Running and hosting | [specs/hosting.md](specs/hosting.md) | Running locally and the way Render does, the settings, Render, checks and CI | `RUN1` to `RUN5` |
 | Quality bars | [specs/quality.md](specs/quality.md) | Speed, console, contrast, keyboard and accessibility, unit test speed, and the check by hand | `QB1` to `QB6` |

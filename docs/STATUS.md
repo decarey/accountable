@@ -142,6 +142,7 @@ Built, waiting for the hand checks and Deploy. See `docs/changes/multi-user/`: s
   9. "Signing in" is no longer a faded disabled button: it keeps Sign in's colours (6.4:1) and uses `aria-disabled`.
   10. Each session keeps its records in its own query cache, which sign-out empties (queries and changes) and drops, so a move still under way can't write into the next session.
   11. Local sessions last a week and renew once half has gone (`A23`, `POST /api/auth/local/renew`). The signing secret is kept in `<database>.session.key`, owner-only and git-ignored, so a backend restart signs nobody out.
+  - CI: the `QB1` timing limits in `test_performance.py` are only reported on CI (`CI=true`), as `check-test-speed.mjs` already does for `QB6`. The same commit had passed on `multi-user` and failed on `main` (and `a627285` before it), with drops between 106 and 270 ms on GitHub's machine against about 46 ms here. Agreed with the person. Locally the limits are still enforced.
   - Proof: `npm run check` passes: gitleaks, the static checks, 491 pytest, 372 Vitest and 142 Playwright tests, and all 154 spec IDs covered. Not yet seen against a real Postgres or Supabase: findings 2, 6 and 8 are proved by stand-ins (a fake key service, SQLite made to fail like Postgres, and the Python form of the Postgres rule).
 
 ## Dark mode (branch `dark-mode`)

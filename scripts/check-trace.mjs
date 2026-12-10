@@ -2,10 +2,10 @@
 //   node scripts/check-trace.mjs            fails on a test citing an unknown ID; reports uncovered IDs
 //   node scripts/check-trace.mjs --strict   also fails on any spec ID with no test and no manual entry
 //
-// Spec IDs: every backticked ID in docs/spec.md, such as `R4`, `A13` or `F-ORG1`.
+// Spec IDs: every backticked ID in docs/spec.md and the area files in docs/specs/, such as `R4`, `A13` or `F-ORG1`.
 // Test IDs: pytest `@pytest.mark.spec("R4", "R5")`; Vitest and Playwright titles that start with `[R4]`,
 // or with several groups such as `[R4] [R5, R6]`. A title that starts with `${...}` can't be read, so it fails.
-// Manual IDs: scripts/trace-manual.json, for IDs proven by the manual walk or settled in docs/spec.md section 11.
+// Manual IDs: scripts/trace-manual.json, for IDs proven by the manual walk or settled in docs/specs/decisions.md.
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join, relative, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -36,7 +36,12 @@ function walk(dir, accept, out = []) {
 }
 
 // 1. IDs the spec defines.
-const spec = readFileSync(join(root, 'docs', 'spec.md'), 'utf8')
+const spec = [
+  join(root, 'docs', 'spec.md'),
+  ...walk(join(root, 'docs', 'specs'), (n) => n.endsWith('.md')),
+]
+  .map((file) => readFileSync(file, 'utf8'))
+  .join('\n')
 const specIds = new Set()
 for (const match of spec.matchAll(/`([^`\s]+)`/g)) if (ID.test(match[1])) specIds.add(match[1])
 // The spec's own header cites `R4` and `A13` as examples; they are real IDs too.
@@ -105,13 +110,13 @@ if (hidden.length) {
 }
 if (unknown.length) {
   failed = true
-  console.error(`\nTests cite IDs that are not in docs/spec.md: ${unknown.join(', ')}`)
+  console.error(`\nTests cite IDs that are not in the spec: ${unknown.join(', ')}`)
   for (const id of unknown) console.error(`  ${id}: ${[...cited.get(id)].join(', ')}`)
 }
 if (unknownManual.length) {
   failed = true
   console.error(
-    `\nscripts/trace-manual.json has IDs that are not in docs/spec.md: ${unknownManual.join(', ')}`,
+    `\nscripts/trace-manual.json has IDs that are not in the spec: ${unknownManual.join(', ')}`,
   )
 }
 if (uncovered.length) {

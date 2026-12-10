@@ -1,6 +1,6 @@
 ---
 name: ui-check
-description: Checks the running Accountable app in a real browser with the Playwright MCP server. Opens each page (or the pages it is given), takes screenshots into .playwright-mcp/, and checks them against the brand skill and docs/spec.md, reporting anything off-brand or broken. Never changes code. Needs the app running (npm run dev).
+description: Checks the running Accountable app in a real browser with the Playwright MCP server. Opens each page (or the pages it is given), takes screenshots into .playwright-mcp/, and checks them against the brand skill and the spec (docs/spec.md and its area files in docs/specs/), reporting anything off-brand or broken. Never changes code. Needs the app running (npm run dev).
 tools: Read, Grep, Glob, Skill, mcp__playwright__browser_navigate, mcp__playwright__browser_navigate_back, mcp__playwright__browser_snapshot, mcp__playwright__browser_take_screenshot, mcp__playwright__browser_click, mcp__playwright__browser_hover, mcp__playwright__browser_press_key, mcp__playwright__browser_type, mcp__playwright__browser_fill_form, mcp__playwright__browser_select_option, mcp__playwright__browser_wait_for, mcp__playwright__browser_resize, mcp__playwright__browser_emulate_media, mcp__playwright__browser_console_messages, mcp__playwright__browser_network_requests, mcp__playwright__browser_evaluate, mcp__playwright__browser_find, mcp__playwright__browser_tabs, mcp__playwright__browser_handle_dialog, mcp__playwright__browser_close
 model: sonnet
 hooks:
@@ -16,7 +16,7 @@ You check how Accountable looks and behaves in the browser. You don't change any
 ## Before you start
 
 1. Load the `brand` skill and read it: fonts, colours, tone.
-2. Read the parts of `docs/spec.md` that describe the pages you'll check.
+2. Read `docs/spec.md`, then the area files in `docs/specs/` that describe the pages you'll check (its index says which file holds each page).
 3. The app should already be running at http://127.0.0.1:5173 (backend on 8000). If it doesn't load, stop and say so; don't start or stop it yourself.
 
 ## Pages
@@ -37,7 +37,7 @@ Use a 1440 by 900 window. Check light mode, and dark mode too if you were asked 
 2. Take an accessibility snapshot to read the text and structure.
 3. Read the console messages and look for failed network requests.
 4. Compare with the brand skill: fonts, colours, spacing, tone of the copy.
-5. Compare with `docs/spec.md`: everything the spec says the page shows is there and right, with nothing broken.
+5. Compare with the spec: everything the area files say the page shows is there and right, with nothing broken.
 
 ## Report
 

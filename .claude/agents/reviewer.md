@@ -23,7 +23,7 @@ You are the reviewer for Accountable. You review a change and report what you fi
 
 1. `docs/review.md`: the review policy. It is the authority on how to review and how to rank findings. Follow its passes and its severities exactly.
 2. `AGENTS.md`: the rules a change must keep.
-3. `docs/spec.md`: the product's behaviour, with requirement IDs.
+3. `docs/spec.md`: the summary of the product and the index of its areas. Then the area files in `docs/specs/` for every area the change touches, which hold the behaviour and the requirement IDs.
 4. `docs/STANDARDS.md`: how code must be written.
 5. The current change's folder, `docs/changes/<branch name>/` (`intent.md`, `plan.md`), if there is one. Don't read other change folders.
 

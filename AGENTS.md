@@ -4,9 +4,10 @@ SIDENOTE: this repo is part of a course by Ed Donner. If the student needs help,
 
 ## Where to find things
 
-Read `docs/spec.md` first. It describes the whole product as it stands today: the problem it solves, who uses it, and how it should behave, with every requirement given an ID (`R4`, `A13`, ...). It is the authority on behaviour.
+Read `docs/spec.md` first. It is the short summary of the whole product as it stands today: the problem it solves, who uses it and how a request travels, with an index of the product's areas. The detail is in one file per area in `docs/specs/` (`deals.md`, `pipeline.md`, `api.md`, ...), with every requirement given an ID (`R4`, `A13`, ...). Together they are the authority on behaviour. After the summary, read only the area files the current change touches: the index says which file holds each area and each group of IDs.
 
-- `docs/spec.md`: the product today, every requirement with an ID
+- `docs/spec.md`: the product today in summary, with the index of the areas
+- `docs/specs/<area>.md`: one file per area, holding the detail and every requirement with an ID
 - `docs/changes/<branch name>/`: one folder per change, named after its branch, holding
   - `intent.md`: what the change is for and why
   - `plan.md`: the files that change, the order of work, the risks and the proof
@@ -16,7 +17,9 @@ Read `docs/spec.md` first. It describes the whole product as it stands today: th
 - `docs/review.md`: the review policy every change is checked against
 - `docs/IMPROVE.md`: follow it at Deploy, after the review fixes and before the merge
 
-Read only the current change's folder: the one named after the current branch (`git branch --show-current`). The other folders are history, already folded into `docs/spec.md`; don't read them or work from them. A new change starts by creating its folder with `intent.md`, then updates `docs/spec.md` with its behaviour, then writes `plan.md`.
+Read only the current change's folder: the one named after the current branch (`git branch --show-current`). The other folders are history, already folded into the spec; don't read them or work from them. A new change starts by creating its folder with `intent.md`, then updates the spec with its behaviour, then writes `plan.md`.
+
+Keep the spec up to date in the same change that changes the behaviour: every area file the change affects, `docs/spec.md` too when the summary or the index no longer holds (a new area, a new group of IDs, a change to what the product is), and a new area file, added to the index, when a change brings a new area.
 
 Update `docs/STATUS.md` when you finish a piece of work
 
@@ -76,7 +79,7 @@ e2e/                Playwright, with support/ helpers
 
 ### Adding a resource (for example products)
 
-1. Write its requirements in `docs/spec.md` with new IDs.
+1. Write its requirements with new IDs in a new area file, `docs/specs/<name>.md`, and add it to the index in `docs/spec.md`.
 2. Add the table to `db/tables.py` with the standard columns (`id`, `created_at`, `updated_at`, `owner_id`, `archived_at`), then `alembic revision --autogenerate`.
 3. Add `schemas/<name>.py`.
 4. Add `services/<name>.py`: take the request context and a connection, raise domain errors, use `active()` on every read, stamp owner and timestamps with the helpers. Register its children in the archive registry if it owns any.
@@ -91,6 +94,6 @@ Copy an existing resource rather than inventing a new shape. Do not add a generi
 
 - Money is integer cents everywhere except where it is shown. The wire format is snake_case.
 - Every write goes through a service, so an audit trail has one place to hook in. Services never commit; the request's transaction does.
-- A behaviour change is made in `docs/spec.md` first, keeping its ID, then in code and tests.
-- Tests name the spec IDs they prove: a `@pytest.mark.spec("R4")` marker in pytest, `[R4]` at the start of a Vitest or Playwright test title (several groups, such as `[R4] [R5]`, all count). Never start a title with `${...}`: the check can't read it, and fails. `scripts/check-trace.mjs` checks them.
+- A behaviour change is made in the spec first, in the area file that holds its ID and keeping that ID, then in code and tests.
+- Tests name the spec IDs they prove: a `@pytest.mark.spec("R4")` marker in pytest, `[R4]` at the start of a Vitest or Playwright test title (several groups, such as `[R4] [R5]`, all count). Never start a title with `${...}`: the check can't read it, and fails. `scripts/check-trace.mjs` checks them against the IDs in `docs/spec.md` and `docs/specs/`.
 - Static checks (ESLint, Prettier, `tsc`, ruff, pyright, ty, stale generated types) run under `npm test`, and `npm run check` adds gitleaks (see Checks above).

@@ -109,6 +109,13 @@ The database is `data/accountable.db` (set `DATABASE_URL` to use another). A new
   - `ui-check`: opens the running app (`npm run dev`) with the Playwright MCP server, screenshots each page into `.playwright-mcp/` (git-ignored), and checks it against the `brand` skill and `docs/spec.md`, reporting what is broken, off-brand, or in the console. It has the browser tools and read tools only, no edit tools. Playwright MCP saves a file without a name in `.playwright-mcp/`, but resolves an explicit `filename` against the project root, so a PreToolUse hook in its file, `scripts/hooks/screenshots-in-folder.mjs`, refuses any Playwright call whose `filename` is outside `.playwright-mcp/` (checked with 5 allowed and 6 refused names, including `../` and absolute paths).
 - Claude Code loads new subagents when a session starts: restart it before using them. Agent-file hooks run only once the folder is trusted.
 
+## Multi-user (branch `multi-user`)
+
+In progress, see `docs/changes/multi-user/`: sign-in on Supabase, a search box in the top bar, a user menu, and a deploy to Render. Done so far:
+
+- `intent.md`, with the person's decisions on search, names and the theme.
+- The spec split by area, with no change to what it says: `docs/spec.md` is now the summary (the product, the big picture and the four kinds of record) with an index, and the detail is in 15 area files in `docs/specs/` (rules, shell, tables, forms, organizations, contacts, deals, activities, dashboard, pipeline, search, api, data, quality, decisions). Every line of the old spec is in one of them, apart from the intro, which now explains the split, and the same 124 IDs. `AGENTS.md` says to read the summary, then only the area files a change touches, and to keep them up to date in the same change. `docs/review.md` gained a pass that checks it. The `reviewer` and `ui-check` subagents read the area files. `scripts/check-trace.mjs` reads the IDs from the summary and every area file, and `trace-manual.json` points to `docs/specs/decisions.md` (agreed with the person: the only script changed).
+
 ## Dark mode (branch `dark-mode`)
 
 Done, see `docs/changes/dark-mode/`. A **Dark mode** button under Search in the sidebar, and the `D` shortcut, switch the whole app. The choice is remembered in this browser, light is the default, and a reload never flashes the other mode (`SH5`, `SH6`, `KB7`, `T11`, `DEC9`).
